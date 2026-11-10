@@ -40,6 +40,32 @@ The desktop compiles the Android screens, so the failure is a compile error that
 | `desktop patch '…' matched 0 times` | The exact spot a `sourcePatches` entry edits changed | Update that entry in `app/build.gradle.kts` |
 | `checkAndroidOverrides` warning | An Android file the desktop replaces has changed | See `android-overrides/README.md` |
 
+Other traps:
+- skiko must be the exact version the Compose Multiplatform release uses (Compose 1.12.2 →
+  skiko 0.150.2, `engine/build.gradle.kts`). A newer skiko compiles but crashes at startup, so
+  bump both together.
+- Properties from `:engine` can't be smart-cast in `:app` (different module): use `?.let` or a
+  local `val`.
+- Call `BraunSegmentedControl` with named arguments; its positional order is easy to get wrong.
+- A new tool, desktop-only or from Android, changes the count in `EndToEndUiTest`
+  (`desktopToolsAreListedOnHome`: `ALL_TOOLS.size` and the "N Instruments" text).
+- The `ALL_TOOLS` → `ANDROID_TOOLS` rename is a text substitution in `app/build.gradle.kts`; a
+  restructured `ToolModels.kt` on Android breaks it first.
+
+## Not tested yet
+
+- **Windows**: the .msi/.exe, `apparat-cli.exe`, D3D12/Media Foundation encoding and the
+  `%LOCALAPPDATA%` paths have never been built or run. Run **Desktop Release** once by hand,
+  then try the installer on a Windows machine.
+- **GPU video on real hardware**: CI has no GPU, so only the fallback to the CPU is tested.
+  `apparat --self-test` on a machine with an AMD/Intel/NVIDIA GPU is the real test (`vainfo`
+  first if VA-API fails).
+- **The newer desktop screens** (page tools, video join/crop/frames/resolution, watch folder)
+  have engine tests and a screenshot each, but no end-to-end click-through test; the only UI test
+  for them is the home listing.
+- **Indian-language fonts in the Flatpak**: Skia falls back to system fonts, and the Freedesktop
+  runtime may not cover Devanagari, Tamil and the rest. Bundle Noto if they show as boxes.
+
 ## Where the platforms deliberately differ
 
 | | Android | Desktop |
