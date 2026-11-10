@@ -62,6 +62,11 @@ the right tool there.
   categories pick them up with no Android change.
 - Screens live in `app/src/main/kotlin/.../desktop/feature/`, and engines in
   `engine/src/main/kotlin/.../desktop/engine/`. Register the route in `ApparatDesktopApp.kt`.
+- Their text goes in `desktop-res/values/strings.xml`, never in the Android res. Names start with
+  `desktop_`; a name Android already uses fails the build. The build generates one `R` for both
+  files (`generateAndroidR` in `engine/build.gradle.kts`) and bundles both, so `R.string.desktop_…`
+  works in `stringResource` and `getString` like an Android string. A translation goes in
+  `desktop-res/values-xx/strings.xml`; without one the string shows in English.
 - Screens are written against the same APIs as Android screens (shared components,
   `ToolJobs`, `retained`, the activity-result pickers). If you ever want one on Android, the
   screen moves over almost unchanged and only its engine needs an Android version.
@@ -75,7 +80,6 @@ Done so far:
 - **Rotate, Flip & Speed**: lossless rotation, mirror/flip, 0.25×-4× with pitch kept.
 - **Watch Folder**: a batch operation on every new file in a folder, once it stops growing;
   a ledger in the output folder stops repeats after a restart.
-- **PDF page tools**: thumbnail grid; reorder, rotate, delete, extract, page numbers, watermark.
 - **Video**: join clips, crop, frames / contact sheet, resolution and frame rate.
 - **Keyboard shortcuts**: Ctrl+O/S/Shift+S/F, Esc/Alt+Left (`core/ui/KeyboardShortcuts.kt`). The
   shared screens are hooked up by `sourcePatches` and the `SaveButtons.kt` override.
@@ -86,7 +90,7 @@ Done so far:
 
 1. ~~Batch mode~~ and ~~command line~~: done (see above). Next step for batch: more operations
    (split every PDF, PDF→images, merge per folder) and per-operation quality settings.
-2. ~~Windows console~~, ~~PDF page tools~~, ~~video join/crop/frames/resolution~~, ~~watch
+2. ~~Windows console~~, ~~video join/crop/frames/resolution~~, ~~watch
    folder~~, ~~keyboard shortcuts~~: done (see above). Next: `apparat-cli` on PATH.
 3. ~~Hardware video encoding~~: done. VA-API (AMD/Intel on Linux), NVENC, QSV, D3D12/Media
    Foundation (AMD on Windows), with step-by-step fallback to the CPU. Pitfalls: README.md,

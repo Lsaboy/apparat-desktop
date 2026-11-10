@@ -65,3 +65,40 @@ object Base64 {
         return try { decoder.decode(s) } catch (e: IllegalArgumentException) { throw IllegalArgumentException("bad base-64", e) }
     }
 }
+
+/** Desktop stand-in for android.util.LruCache: [sizeOf] units, least recently used dropped first. */
+open class LruCache<K : Any, V : Any>(private val maxSize: Int) {
+    private val map = LinkedHashMap<K, V>(16, 0.75f, true)
+    private var size = 0
+
+    protected open fun sizeOf(key: K, value: V): Int = 1
+
+    @Synchronized
+    fun get(key: K): V? = map[key]
+
+    @Synchronized
+    fun put(key: K, value: V): V? {
+        val previous = map.put(key, value)
+        size += sizeOf(key, value) - (previous?.let { sizeOf(key, it) } ?: 0)
+        trimToSize(maxSize)
+        return previous
+    }
+
+    @Synchronized
+    fun remove(key: K): V? = map.remove(key)?.also { size -= sizeOf(key, it) }
+
+    @Synchronized
+    fun evictAll() = trimToSize(-1)
+
+    @Synchronized
+    fun size(): Int = size
+
+    private fun trimToSize(limit: Int) {
+        val it = map.entries.iterator()
+        while (size > limit && it.hasNext()) {
+            val (key, value) = it.next()
+            it.remove()
+            size -= sizeOf(key, value)
+        }
+    }
+}

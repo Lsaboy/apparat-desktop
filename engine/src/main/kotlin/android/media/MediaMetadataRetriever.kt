@@ -3,10 +3,15 @@ package android.media
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import com.omniforge.apparat.desktop.platform.DesktopPaths
+import com.omniforge.apparat.desktop.platform.Ffmpeg
 import com.omniforge.apparat.desktop.platform.MediaProbe
+import com.omniforge.apparat.desktop.platform.SkiaImages
+import kotlinx.coroutines.runBlocking
 import java.io.File
+import java.util.Locale
 
-/** Desktop stand-in for android.media.MediaMetadataRetriever, answering from ffprobe. */
+/** Desktop stand-in for android.media.MediaMetadataRetriever, answering from ffprobe (frames from FFmpeg). */
 class MediaMetadataRetriever : AutoCloseable {
     private var probe: MediaProbe? = null
     private var source: File? = null
@@ -35,6 +40,29 @@ class MediaMetadataRetriever : AutoCloseable {
         }
     }
 
+    /** The frame at [timeUs], upright. [option] is ignored: FFmpeg always seeks to the exact frame. */
+    fun getFrameAtTime(timeUs: Long, option: Int = OPTION_CLOSEST): Bitmap? = frame(timeUs, null)
+
+    /** The frame at [timeUs], scaled to fit inside [dstWidth] x [dstHeight] keeping its shape. */
+    fun getScaledFrameAtTime(timeUs: Long, option: Int, dstWidth: Int, dstHeight: Int): Bitmap? =
+        frame(timeUs, "scale=w=$dstWidth:h=$dstHeight:force_original_aspect_ratio=decrease")
+
+    private fun frame(timeUs: Long, filter: String?): Bitmap? {
+        val file = source ?: throw IllegalStateException("setDataSource wasn't called")
+        if (probe?.hasVideo != true) return null
+        val out = File(DesktopPaths.cacheDir, "work_frame_${System.nanoTime()}.png")
+        return try {
+            val seek = String.format(Locale.ROOT, "%.3f", timeUs.coerceAtLeast(0L) / 1_000_000.0)
+            val vf = filter?.let { listOf("-vf", it) }.orEmpty()
+            runBlocking { Ffmpeg.run(listOf("-ss", seek, "-i", file.absolutePath, "-frames:v", "1", "-an") + vf + out.absolutePath) }
+            out.takeIf { it.length() > 0 }?.let { SkiaImages.decode(it.readBytes()) }
+        } catch (e: Exception) {
+            null
+        } finally {
+            out.delete()
+        }
+    }
+
     fun release() {
         probe = null
     }
@@ -50,6 +78,9 @@ class MediaMetadataRetriever : AutoCloseable {
         const val METADATA_KEY_VIDEO_HEIGHT = 19
         const val METADATA_KEY_BITRATE = 20
         const val METADATA_KEY_VIDEO_ROTATION = 24
+        const val OPTION_PREVIOUS_SYNC = 0
+        const val OPTION_NEXT_SYNC = 1
+        const val OPTION_CLOSEST_SYNC = 2
         const val OPTION_CLOSEST = 3
     }
 }

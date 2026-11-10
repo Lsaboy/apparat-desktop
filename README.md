@@ -3,16 +3,16 @@
 > How this fits with the Android app (following new Android versions, desktop-only features):
 > see [STRATEGY.md](STRATEGY.md). The Android app comes first; nothing here changes its build.
 
-The desktop app has the same 21 tools, screens and Braun look as the Android app. Its screens
+The desktop app has the same 27 tools, screens and Braun look as the Android app. Its screens
 are the Android app's own Compose code, compiled for desktop with Compose Multiplatform.
 
 ## Install
 
 | System | File | Notes |
 |---|---|---|
-| Ubuntu / Debian / Mint / Pop!_OS | `apparat_1.5.0-1_amd64.deb` | `sudo apt install ./apparat_1.5.0-1_amd64.deb` (or double-click). Starts from the app menu as **Apparat**. |
+| Ubuntu / Debian / Mint / Pop!_OS | `apparat_1.6.0-1_amd64.deb` | `sudo apt install ./apparat_1.6.0-1_amd64.deb` (or double-click). Starts from the app menu as **Apparat**. |
 | Any Linux with Flatpak | `Apparat.flatpak` | `flatpak install --user Apparat.flatpak`, then `flatpak run com.omniforge.Apparat`. Needs the Flathub remote for the Freedesktop runtime. |
-| Windows 10 / 11 | `Apparat-1.5.0.msi` or `Apparat-1.5.0.exe` | One-click installer for the current user (no admin prompt). Adds Start-menu and desktop shortcuts. |
+| Windows 10 / 11 | `Apparat-1.6.0.msi` or `Apparat-1.6.0.exe` | One-click installer for the current user (no admin prompt). Adds Start-menu and desktop shortcuts. |
 
 After installing, `Apparat --self-test` checks that everything works on that computer (FFmpeg,
 video, audio, GIF, image and PDF engines) without opening a window:
@@ -116,8 +116,8 @@ with "Unresolved reference". Add a small stand-in under `engine/src/main/kotlin/
 Desktop-only tools: **Batch Processor** (one operation on many files, into a folder; drop a
 folder on the window to start one), **Watch Folder** (files saved into a folder get a batch
 operation automatically), **Audio Converter** (MP3/M4A/Opus/FLAC/WAV, bitrate, loudness
-levelling), **Rotate, Flip & Speed**, **Page Tools: Reorder, Rotate & Number** (PDF page grid),
-**Join Videos**, **Crop Video**, **Resolution & Frame Rate** and **Frames & Contact Sheet**.
+levelling), **Rotate, Flip & Speed**, **Join Videos**, **Crop Video**, **Resolution & Frame
+Rate** and **Frames & Contact Sheet**.
 Batches also run from a terminal: `apparat --batch compress-pdf ~/Scans` (see `apparat --help`).
 On Windows use `apparat-cli.exe`, installed next to `Apparat.exe` (per-user installs go to
 `%LOCALAPPDATA%\Apparat`); `Apparat.exe` is a GUI program and prints nothing. They are listed in

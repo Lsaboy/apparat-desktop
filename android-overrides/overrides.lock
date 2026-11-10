@@ -1,2 +1,3 @@
 # <path relative to app/src/main/java> <sha256 of the Android file the override was made from>
-com/omniforge/apparat/core/ui/SaveButtons.kt 657fad93e59f0d6d96bfd5e8fa37712ec63978d1414b6b1bfe85fa64aa6883e8
+com/omniforge/apparat/core/ui/SaveButtons.kt ec7d38268972db9d38edf81cb66ed8cb3a4bf87eb2edc6d1085f77844de52132
+com/omniforge/apparat/feature/video/TrimPreview.kt c8aae9bdfbe8b596585dd86f986511716236ddd08f5b81f09cab6acc74b7dd1c

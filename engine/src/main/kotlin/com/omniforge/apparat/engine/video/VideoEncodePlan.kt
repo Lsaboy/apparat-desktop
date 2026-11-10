@@ -36,7 +36,8 @@ data class EncodePlan(val codec: VideoCodecChoice, val backend: HwBackend?, val 
 /**
  * What one encode needs: the [source], the output size as displayed ([outWidth] x [outHeight],
  * even), and an H.264-equivalent [bitrate] (null: quality-based). [allowFullGpu]: the only video
- * filter is a resize, so the full-GPU path can be used.
+ * filter is a resize, so the full-GPU path can be used. [exactBitrate]: [bitrate] is a file-size
+ * budget, used as is for every codec instead of scaled from H.264.
  */
 data class EncodeJob(
     val source: MediaProbe,
@@ -44,8 +45,13 @@ data class EncodeJob(
     val outHeight: Int,
     val bitrate: Int? = null,
     val allowFullGpu: Boolean = false,
-    val fps: Double? = source.fps
-)
+    val fps: Double? = source.fps,
+    val exactBitrate: Boolean = false
+) {
+    /** [bitrate] for [codec], or null when quality-based. */
+    fun bitrateFor(codec: VideoCodecChoice): Int? =
+        bitrate?.let { if (exactBitrate) it else VideoCodecChoice.scaledBitrate(it, codec) }
+}
 
 /** The FFmpeg arguments for one [plan]. */
 class PlanArgs(val plan: EncodePlan, val job: EncodeJob) {
@@ -95,7 +101,7 @@ class PlanArgs(val plan: EncodePlan, val job: EncodeJob) {
     val hwBitrate: Int
         get() {
             val codec = plan.codec
-            job.bitrate?.let { return VideoCodecChoice.scaledBitrate(it, codec) }
+            job.bitrateFor(codec)?.let { return it }
             val fps = (job.fps ?: 30.0).coerceIn(1.0, 120.0)
             var rate = 0.12 * job.outWidth * job.outHeight * fps * codec.bitrateFactor
             val srcFactor = when (job.source.videoCodec) {
@@ -119,7 +125,7 @@ class PlanArgs(val plan: EncodePlan, val job: EncodeJob) {
             "libsvtav1" -> args += listOf("-preset", "8")
             "libaom-av1" -> args += listOf("-cpu-used", "6", "-row-mt", "1")
         }
-        val bitrate = job.bitrate?.let { VideoCodecChoice.scaledBitrate(it, codec) }
+        val bitrate = job.bitrateFor(codec)
         if (bitrate != null) {
             args += listOf("-b:v", bitrate.toString(), "-maxrate", (bitrate.toLong() * 3 / 2).toString(), "-bufsize", (bitrate.toLong() * 2).toString())
         } else if (encoder == "libx264") {

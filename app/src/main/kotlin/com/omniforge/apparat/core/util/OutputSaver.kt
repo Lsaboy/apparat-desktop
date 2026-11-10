@@ -2,6 +2,7 @@ package com.omniforge.apparat.core.util
 
 import android.content.Context
 import android.net.Uri
+import com.omniforge.apparat.R
 import com.omniforge.apparat.core.settings.AppSettings
 import com.omniforge.apparat.desktop.platform.DesktopPaths
 import kotlinx.coroutines.Dispatchers
@@ -15,15 +16,14 @@ data class SaveItem(val file: File, val mimeType: String, val name: String)
 
 /** Where a save went, for the message shown to the user. */
 data class SaveOutcome(val savedCount: Int, val total: Int, val where: String, val fellBack: Boolean = false) {
-    val message: String
-        get() = when {
-            savedCount == 0 -> "Couldn't save. Check that there's free space and try again."
-            total == 1 && fellBack -> "Your chosen folder isn't available. Saved to $where instead."
-            total == 1 -> "Saved to $where"
-            savedCount == total && fellBack -> "Your chosen folder isn't available. Saved $total files to $where instead."
-            savedCount == total -> "Saved $total files to $where"
-            else -> "Saved $savedCount of $total files to $where"
-        }
+    fun message(context: Context): String = when {
+        savedCount == 0 -> context.getString(R.string.save_failed)
+        total == 1 && fellBack -> context.getString(R.string.save_fell_back_one, where)
+        total == 1 -> context.getString(R.string.save_done_one, where)
+        savedCount == total && fellBack -> context.getString(R.string.save_fell_back_many, total, where)
+        savedCount == total -> context.getString(R.string.save_done_many, total, where)
+        else -> context.getString(R.string.save_done_some, savedCount, total, where)
+    }
 }
 
 /**

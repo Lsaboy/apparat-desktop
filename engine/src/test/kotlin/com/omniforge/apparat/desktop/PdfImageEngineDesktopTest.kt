@@ -165,7 +165,7 @@ class PdfImageEngineDesktopTest {
     }
 
     @Test fun scanAndPalette() = runBlocking {
-        val scan = ImageEngine.enhanceDocumentScan(ctx, uri(TestMedia.png)).getOrThrow()
+        val scan = ImageEngine.scanDocument(ctx, uri(TestMedia.png)).getOrThrow()
         val b = SkiaImages.decode(scan.readBytes())!!
         val p = b.getPixel(400, 300)
         assertEquals("monochrome", (p shr 16) and 0xFF, p and 0xFF)
@@ -182,7 +182,7 @@ class PdfImageEngineDesktopTest {
         val enc = UtilityEngine.encodeBase64("héllo wörld?>", urlSafe = false)
         assertEquals(java.util.Base64.getEncoder().encodeToString("héllo wörld?>".toByteArray()), enc)
         assertEquals("héllo wörld?>", UtilityEngine.decodeBase64(enc).getOrThrow())
-        assertEquals("héllo wörld?>", UtilityEngine.decodeBase64(UtilityEngine.encodeBase64("héllo wörld?>", urlSafe = true), urlSafe = true).getOrThrow())
+        assertEquals("héllo wörld?>", UtilityEngine.decodeBase64(UtilityEngine.encodeBase64("héllo wörld?>", urlSafe = true)).getOrThrow())
         assertTrue(UtilityEngine.decodeBase64("!!!").isFailure)
         val sums = UtilityEngine.calculateChecksums(ctx, uri(TestMedia.png)).getOrThrow()
         val expected = java.security.MessageDigest.getInstance("SHA-256").digest(TestMedia.png.readBytes()).joinToString("") { "%02x".format(it) }

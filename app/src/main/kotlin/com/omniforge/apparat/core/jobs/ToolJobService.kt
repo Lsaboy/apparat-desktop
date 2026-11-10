@@ -1,6 +1,7 @@
 package com.omniforge.apparat.core.jobs
 
 import android.content.Context
+import com.omniforge.apparat.R
 import com.omniforge.apparat.core.model.ALL_TOOLS
 import com.omniforge.apparat.core.model.ProcessState
 import com.omniforge.apparat.desktop.DesktopNotifications
@@ -12,11 +13,15 @@ import com.omniforge.apparat.desktop.DesktopNotifications
 class ToolJobService {
     companion object {
         fun notifyFinished(context: Context, route: String, title: String, state: ProcessState?) {
-            val toolTitle = ALL_TOOLS.firstOrNull { it.route == route }?.title ?: title
+            val toolTitle = ALL_TOOLS.firstOrNull { it.route == route }?.let { context.getString(it.title) } ?: title
             when (state) {
-                is ProcessState.Success -> DesktopNotifications.show("$toolTitle finished", state.message, route)
-                is ProcessState.Error -> DesktopNotifications.show("$toolTitle failed", state.error, route)
-                else -> DesktopNotifications.show("$toolTitle finished", "Open Apparat to see the result.", route)
+                is ProcessState.Success -> DesktopNotifications.show(context.getString(R.string.notif_title_done, toolTitle), state.message, route)
+                is ProcessState.Error -> DesktopNotifications.show(
+                    context.getString(R.string.notif_title_failed, toolTitle),
+                    context.getString(R.string.notif_failed_text, state.error),
+                    route
+                )
+                else -> DesktopNotifications.show(context.getString(R.string.notif_title_done, toolTitle), "Open Apparat to see the result.", route)
             }
         }
 

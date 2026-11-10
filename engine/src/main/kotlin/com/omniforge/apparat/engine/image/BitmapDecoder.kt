@@ -22,7 +22,11 @@ import kotlin.math.sqrt
  */
 object BitmapDecoder {
 
-    const val DEFAULT_MAX_PIXELS = 24_000_000L
+    /** 50 MP ≈ 200 MB as ARGB pixels, as on Android when there is memory for it. */
+    const val DEFAULT_MAX_PIXELS = 50_000_000L
+    /** The size to retry at after running out of memory. */
+    const val SAFE_MAX_PIXELS = 24_000_000L
+    private const val LOW_RAM_MAX_PIXELS = 12_000_000L
 
     fun decode(
         context: Context,
@@ -103,8 +107,44 @@ object BitmapDecoder {
             max(1, (height * scale).roundToInt().coerceAtMost(height))
     }
 
-    /** Desktops have plenty of memory: the budget is what was asked for. */
-    fun effectivePixelBudget(context: Context, maxPixels: Long = DEFAULT_MAX_PIXELS): Long = maxPixels
+    /** The pixel budget [decode] will use for [maxPixels], from the JVM heap that is free right now. */
+    fun effectivePixelBudget(context: Context, maxPixels: Long = DEFAULT_MAX_PIXELS): Long {
+        val rt = Runtime.getRuntime()
+        val free = rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())
+        return pixelBudget(maxPixels, free, lowRam = false)
+    }
+
+    /**
+     * A third of [availMemBytes] in 4-byte pixels leaves room for a second bitmap (alpha composite,
+     * encoder copy). Never below [SAFE_MAX_PIXELS], never above [DEFAULT_MAX_PIXELS].
+     */
+    fun pixelBudget(maxPixels: Long, availMemBytes: Long, lowRam: Boolean): Long {
+        if (lowRam) return min(maxPixels, LOW_RAM_MAX_PIXELS)
+        val fitsInMemory = availMemBytes / 4 / 3
+        return min(maxPixels, max(SAFE_MAX_PIXELS, min(DEFAULT_MAX_PIXELS, fitsInMemory)))
+    }
+
+    /**
+     * Runs [block] at [budget] pixels. If it runs out of memory and [budget] was above
+     * [SAFE_MAX_PIXELS], runs it once more at that size and calls [onReduced]. A second failure is
+     * reported in words rather than as an OutOfMemoryError.
+     */
+    inline fun <T> retryOnOutOfMemory(budget: Long, onReduced: () -> Unit, block: (maxPixels: Long) -> T): T {
+        val first = try {
+            return block(budget)
+        } catch (e: OutOfMemoryError) {
+            e
+        }
+        if (budget <= SAFE_MAX_PIXELS) throw notEnoughMemory(first)
+        return try {
+            block(SAFE_MAX_PIXELS).also { onReduced() }
+        } catch (e: OutOfMemoryError) {
+            throw notEnoughMemory(e)
+        }
+    }
+
+    fun notEnoughMemory(cause: Throwable) =
+        IllegalStateException("Not enough free memory for this photo. Close other apps and try again.", cause)
 
     /** Width × height from the file header (no pixels decoded), or null if unreadable. */
     fun pixelCount(context: Context, uri: Uri): Long? = runCatching {

@@ -17,3 +17,4 @@ that only breaks when the exact spot it patches changes, not on every edit to th
 | File | Why | Android follow-up |
 |---|---|---|
 | `com/omniforge/apparat/core/ui/SaveButtons.kt` | Ctrl+S / Ctrl+Shift+S save the newest result (`KeyboardShortcuts`) | None: desktop-only |
+| `com/omniforge/apparat/feature/video/TrimPreview.kt` | No Media3 player on desktop: shows the frame under the moved handle (FFmpeg) instead of playing | None: desktop-only |

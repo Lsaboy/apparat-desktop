@@ -1,100 +1,92 @@
 package com.omniforge.apparat.core.model
 
+import com.omniforge.apparat.R
+
 /**
  * The desktop tool list: every Android tool (ANDROID_TOOLS is the Android app's ALL_TOOLS, renamed
  * when the desktop build copies ToolModels.kt) followed by tools that only exist on desktop.
  * Home, search and the shared screens all read ALL_TOOLS, so desktop-only tools appear there
- * without any change to the Android app.
+ * without any change to the Android app. Their text is in desktop-res/values/strings.xml.
  */
 val DESKTOP_ONLY_TOOLS: List<ToolItem> = listOf(
     ToolItem(
         id = "batch_process",
-        shortTitle = "Batch",
-        title = "Batch Processor",
-        description = "Compress, shrink or convert many PDFs, photos, videos or audio files at once, straight into a folder.",
+        shortTitle = R.string.desktop_tool_batch_short,
+        title = R.string.desktop_tool_batch,
+        description = R.string.desktop_tool_batch_desc,
         category = ToolCategory.UTILITIES,
         route = "batch_process",
-        badge = "Desktop",
+        badge = R.string.desktop_badge,
         keywords = listOf("batch", "bulk", "many", "multiple", "folder", "all", "mass", "queue", "compress", "convert", "shrink")
     ),
     ToolItem(
         id = "audio_convert",
-        shortTitle = "Audio Convert",
-        title = "Audio Converter",
-        description = "Convert audio (or a video's sound) to MP3, M4A, Opus, FLAC or WAV, with optional volume levelling.",
+        shortTitle = R.string.desktop_tool_audio_convert_short,
+        title = R.string.desktop_tool_audio_convert,
+        description = R.string.desktop_tool_audio_convert_desc,
         category = ToolCategory.VIDEO,
         route = "audio_convert",
-        badge = "Desktop",
+        badge = R.string.desktop_badge,
         keywords = listOf("audio", "convert", "mp3", "m4a", "aac", "opus", "ogg", "flac", "wav", "music", "podcast", "normalize", "loudness", "volume")
     ),
     ToolItem(
         id = "video_rotate",
-        shortTitle = "Rotate Video",
-        title = "Rotate, Flip & Speed",
-        description = "Rotate or flip a video, or speed it up / slow it down (sound kept in tune).",
+        shortTitle = R.string.desktop_tool_video_rotate_short,
+        title = R.string.desktop_tool_video_rotate,
+        description = R.string.desktop_tool_video_rotate_desc,
         category = ToolCategory.VIDEO,
         route = "video_rotate",
-        badge = "Desktop",
+        badge = R.string.desktop_badge,
         keywords = listOf("rotate", "flip", "mirror", "sideways", "upside down", "speed", "fast", "slow", "timelapse", "slow motion", "90", "180")
     ),
     ToolItem(
         id = "watch_folder",
-        shortTitle = "Watch Folder",
-        title = "Watch Folder",
-        description = "Pick a folder; every PDF, photo, video or audio file dropped into it is processed automatically.",
+        shortTitle = R.string.desktop_tool_watch_folder,
+        title = R.string.desktop_tool_watch_folder,
+        description = R.string.desktop_tool_watch_folder_desc,
         category = ToolCategory.UTILITIES,
         route = "watch_folder",
-        badge = "Desktop",
+        badge = R.string.desktop_badge,
         keywords = listOf("watch", "folder", "auto", "automatic", "hot folder", "monitor", "drop", "inbox", "batch", "background")
     ),
     ToolItem(
-        id = "pdf_pages",
-        shortTitle = "Page Tools",
-        title = "Page Tools: Reorder, Rotate & Number",
-        description = "See every page, then reorder, rotate or delete pages, add page numbers or a watermark.",
-        category = ToolCategory.PDF,
-        route = "pdf_pages",
-        badge = "Desktop",
-        keywords = listOf("page", "pages", "reorder", "rearrange", "move", "rotate", "delete", "remove", "number", "numbering", "watermark", "stamp", "organize", "thumbnails")
-    ),
-    ToolItem(
         id = "video_join",
-        shortTitle = "Join Videos",
-        title = "Join Videos",
-        description = "Join clips into one video, in the order you choose. Lossless when the clips match.",
+        shortTitle = R.string.desktop_tool_video_join,
+        title = R.string.desktop_tool_video_join,
+        description = R.string.desktop_tool_video_join_desc,
         category = ToolCategory.VIDEO,
         route = "video_join",
-        badge = "Desktop",
+        badge = R.string.desktop_badge,
         keywords = listOf("join", "merge", "combine", "concat", "concatenate", "append", "stitch", "clips")
     ),
     ToolItem(
         id = "video_crop",
-        shortTitle = "Crop Video",
-        title = "Crop Video",
-        description = "Crop a video to square, 9:16 for stories, 16:9, 4:5 or 4:3, centred.",
+        shortTitle = R.string.desktop_tool_video_crop,
+        title = R.string.desktop_tool_video_crop,
+        description = R.string.desktop_tool_video_crop_desc,
         category = ToolCategory.VIDEO,
         route = "video_crop",
-        badge = "Desktop",
+        badge = R.string.desktop_badge,
         keywords = listOf("crop", "square", "vertical", "portrait", "story", "reel", "tiktok", "9:16", "16:9", "4:5", "aspect", "ratio")
     ),
     ToolItem(
         id = "video_resize",
-        shortTitle = "Resize Video",
-        title = "Resolution & Frame Rate",
-        description = "Change a video's resolution (4K to 360p) or frame rate.",
+        shortTitle = R.string.desktop_tool_video_resize_short,
+        title = R.string.desktop_tool_video_resize,
+        description = R.string.desktop_tool_video_resize_desc,
         category = ToolCategory.VIDEO,
         route = "video_resize",
-        badge = "Desktop",
+        badge = R.string.desktop_badge,
         keywords = listOf("resolution", "resize", "scale", "downscale", "1080p", "720p", "4k", "fps", "frame rate", "framerate", "60", "30")
     ),
     ToolItem(
         id = "video_frames",
-        shortTitle = "Frames",
-        title = "Frames & Contact Sheet",
-        description = "Save evenly spaced frames from a video as images, or one contact-sheet picture of thumbnails.",
+        shortTitle = R.string.desktop_tool_video_frames_short,
+        title = R.string.desktop_tool_video_frames,
+        description = R.string.desktop_tool_video_frames_desc,
         category = ToolCategory.VIDEO,
         route = "video_frames",
-        badge = "Desktop",
+        badge = R.string.desktop_badge,
         keywords = listOf("frame", "frames", "extract", "screenshot", "still", "thumbnail", "contact sheet", "storyboard", "grid", "snapshot", "jpg", "png")
     )
 )

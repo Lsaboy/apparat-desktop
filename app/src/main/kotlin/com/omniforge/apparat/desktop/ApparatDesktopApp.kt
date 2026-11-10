@@ -1,5 +1,6 @@
 package com.omniforge.apparat.desktop
 
+import android.app.Activity
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -18,8 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,17 +32,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import com.omniforge.apparat.core.settings.AppLanguage
 import com.omniforge.apparat.core.settings.AppSettings
 import com.omniforge.apparat.core.theme.ApparatTheme
 import com.omniforge.apparat.feature.home.HomeScreen
 import com.omniforge.apparat.feature.image.DocumentScanScreen
 import com.omniforge.apparat.feature.image.ExifStripperScreen
 import com.omniforge.apparat.feature.image.ImageConvertScreen
+import com.omniforge.apparat.feature.image.ImageBatchShrinkScreen
+import com.omniforge.apparat.feature.image.PortalPhotoScreen
 import com.omniforge.apparat.feature.image.ImageShrinkScreen
 import com.omniforge.apparat.feature.image.PaletteExtractorScreen
 import com.omniforge.apparat.feature.pdf.ImagesToPdfScreen
 import com.omniforge.apparat.feature.pdf.PdfMergeScreen
+import com.omniforge.apparat.feature.pdf.PdfOrganizeScreen
+import com.omniforge.apparat.feature.pdf.PdfProtectScreen
+import com.omniforge.apparat.feature.pdf.PdfSignScreen
+import com.omniforge.apparat.feature.pdf.PdfStampScreen
 import com.omniforge.apparat.feature.pdf.PdfShrinkScreen
 import com.omniforge.apparat.feature.pdf.PdfSplitScreen
 import com.omniforge.apparat.feature.pdf.PdfToImagesScreen
@@ -60,13 +72,14 @@ import java.io.File
 /** Every tool destination below (same routes as the Android MainActivity). */
 val TOOL_ROUTES = setOf(
     "settings",
-    "pdf_unlock", "pdf_shrink", "pdf_split", "pdf_merge", "pdf_to_images", "images_to_pdf",
+    "pdf_unlock", "pdf_protect", "pdf_stamp", "pdf_sign", "pdf_organize",
+    "pdf_shrink", "pdf_split", "pdf_merge", "pdf_to_images", "images_to_pdf",
     "video_shrink", "video_trim", "video_caption", "video_to_gif", "video_convert", "audio_extract",
-    "image_shrink", "document_scan", "palette_extractor", "image_convert", "exif_strip",
+    "image_shrink", "image_batch_shrink", "portal_photo", "document_scan", "palette_extractor", "image_convert", "exif_strip",
     "qr_studio", "hash_verifier", "json_tool", "base64_studio",
     // Desktop-only tools (core/model/DesktopTools.kt)
     "audio_convert", "video_rotate", "batch_process",
-    "pdf_pages", "video_join", "video_crop", "video_resize", "video_frames", "watch_folder"
+    "video_join", "video_crop", "video_resize", "video_frames", "watch_folder"
 )
 
 /** A file (or files, or text) handed to the app: dropped on the window or opened with Apparat. */
@@ -164,8 +177,18 @@ class AppController {
 @Composable
 fun ApparatDesktopApp(controller: AppController, appSettings: AppSettings) {
     var themeRecomposeTrigger by remember { mutableIntStateOf(0) }
+    // Android recreates the activity when the app's language changes; here the window's content is
+    // rebuilt in the new language instead (the open screen stays, as the controller lives outside).
+    var configuration by remember { mutableStateOf(Context.app.resources.configuration) }
+    DisposableEffect(Unit) {
+        Activity.onRecreate = {
+            AppLanguage.wrap(Context.app)
+            configuration = Context.app.resources.configuration
+        }
+        onDispose { Activity.onRecreate = {} }
+    }
 
-    ApparatTheme(
+    CompositionLocalProvider(LocalConfiguration provides configuration) { key(configuration) { ApparatTheme(
         themeStyle = appSettings.themeStyle,
         accentColor = appSettings.currentAccentColor,
         recomposeTrigger = themeRecomposeTrigger
@@ -189,7 +212,7 @@ fun ApparatDesktopApp(controller: AppController, appSettings: AppSettings) {
             }
             with(ToastHost) { Render() }
         }
-    }
+    } } }
 }
 
 @Composable
@@ -242,6 +265,10 @@ private fun Destination(route: String, controller: AppController, appSettings: A
         }
 
         "pdf_unlock" -> { val u = pdfUri(); ConsumeSharedPayloadEffect(u); PdfUnlockScreen(initialUri = u, onBack = back) }
+        "pdf_protect" -> { val u = pdfUri(); ConsumeSharedPayloadEffect(u); PdfProtectScreen(initialUri = u, onBack = back) }
+        "pdf_stamp" -> { val u = pdfUri(); ConsumeSharedPayloadEffect(u); PdfStampScreen(initialUri = u, onBack = back) }
+        "pdf_sign" -> { val u = pdfUri(); ConsumeSharedPayloadEffect(u); PdfSignScreen(initialUri = u, onBack = back) }
+        "pdf_organize" -> { val u = pdfUri(); ConsumeSharedPayloadEffect(u); PdfOrganizeScreen(initialUri = u, onBack = back) }
         "pdf_shrink" -> { val u = pdfUri(); ConsumeSharedPayloadEffect(u); PdfShrinkScreen(initialUri = u, onBack = back) }
         "pdf_merge" -> {
             val u = pdfUri()
@@ -273,6 +300,16 @@ private fun Destination(route: String, controller: AppController, appSettings: A
         }
 
         "image_shrink" -> { val u = imageUri(); ConsumeSharedPayloadEffect(u); ImageShrinkScreen(initialUri = u, onBack = back) }
+        "image_batch_shrink" -> {
+            val photos = when {
+                payload?.uris?.isNotEmpty() == true && incomingMimeType == "image/*" -> payload.uris
+                incomingUri != null && incomingMimeType?.startsWith("image/") == true -> listOf(incomingUri)
+                else -> emptyList()
+            }
+            ConsumeSharedPayloadEffect(photos.firstOrNull())
+            ImageBatchShrinkScreen(initialUris = photos, shareToken = payload?.token ?: 0L, onBack = back)
+        }
+        "portal_photo" -> { val u = imageUri(); ConsumeSharedPayloadEffect(u); PortalPhotoScreen(initialUri = u, onBack = back) }
         "document_scan" -> { val u = imageUri(); ConsumeSharedPayloadEffect(u); DocumentScanScreen(initialUri = u, onNavigateToTool = navigateToToolWithFile, onBack = back) }
         "palette_extractor" -> { val u = imageUri(); ConsumeSharedPayloadEffect(u); PaletteExtractorScreen(initialUri = u, onBack = back) }
         "image_convert" -> { val u = imageUri(); ConsumeSharedPayloadEffect(u); ImageConvertScreen(initialUri = u, onNavigateToTool = navigateToToolWithFile, onBack = back) }
@@ -299,7 +336,6 @@ private fun Destination(route: String, controller: AppController, appSettings: A
             com.omniforge.apparat.desktop.feature.BatchScreen(initialFiles = expanded, onBack = back)
         }
         "video_rotate" -> { val u = videoUri(); ConsumeSharedPayloadEffect(u); com.omniforge.apparat.desktop.feature.VideoRotateScreen(initialUri = u, onBack = back) }
-        "pdf_pages" -> { val u = pdfUri(); ConsumeSharedPayloadEffect(u); com.omniforge.apparat.desktop.feature.PdfPagesScreen(initialUri = u, onBack = back) }
         "video_crop" -> { val u = videoUri(); ConsumeSharedPayloadEffect(u); com.omniforge.apparat.desktop.feature.VideoCropScreen(initialUri = u, onBack = back) }
         "video_resize" -> { val u = videoUri(); ConsumeSharedPayloadEffect(u); com.omniforge.apparat.desktop.feature.VideoResizeScreen(initialUri = u, onBack = back) }
         "video_frames" -> { val u = videoUri(); ConsumeSharedPayloadEffect(u); com.omniforge.apparat.desktop.feature.VideoFramesScreen(initialUri = u, onBack = back) }

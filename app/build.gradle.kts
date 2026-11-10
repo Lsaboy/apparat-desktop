@@ -12,7 +12,7 @@ kotlin {
     jvmToolchain(21)
 }
 
-val appVersion = "1.5.0"
+val appVersion = "1.6.0"
 
 // ---------------------------------------------------------------------------------------------
 // Shared UI: the Android app's screens, theme and components compile here unchanged. They are
@@ -34,7 +34,9 @@ val uiSourcePatterns = listOf(
     "com/omniforge/apparat/core/model/**",
     "com/omniforge/apparat/core/theme/**",
     "com/omniforge/apparat/core/ui/**",
-    "com/omniforge/apparat/core/jobs/ToolJobs.kt"
+    "com/omniforge/apparat/core/jobs/ToolJobs.kt",
+    "com/omniforge/apparat/core/jobs/RecentResults.kt",
+    "com/omniforge/apparat/core/settings/AppLanguage.kt"
 )
 val overriddenPaths: List<String> = overridesDir.walkTopDown()
     .filter { it.isFile && it.extension == "kt" }
@@ -92,8 +94,14 @@ val syncAndroidUiTests = tasks.register<Sync>("syncAndroidUiTests") {
             "com/omniforge/apparat/core/theme/**",
             "com/omniforge/apparat/core/settings/**",
             "com/omniforge/apparat/core/util/OutputNamingTest.kt",
+            "com/omniforge/apparat/core/jobs/RecentResultsTest.kt",
             "com/omniforge/apparat/engine/pdf/PdfSplitTest.kt"
         )
+        // Checks the Android project's res/ and build.gradle.kts by relative path; Android CI runs it.
+        exclude("**/TranslationsTest.kt")
+        // Tests that read the English strings.xml by its path in the Android project.
+        val androidAppDir = androidRoot.resolve("app").invariantSeparatorsPath
+        filter { line -> line.replace("File(\"src/main/res/", "File(\"$androidAppDir/src/main/res/") }
         // These check the Android tool catalogue; on desktop that list is ANDROID_TOOLS.
         filesMatching(listOf("**/HomeSearchTest.kt", "**/LauncherShortcutsTest.kt")) {
             filter { line -> line.replace("ALL_TOOLS", "ANDROID_TOOLS") }

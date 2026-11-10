@@ -1,5 +1,7 @@
 package com.omniforge.apparat.core.ui
 
+import androidx.compose.ui.res.stringResource
+import com.omniforge.apparat.R
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,7 +46,7 @@ fun SaveButtons(file: File, mimeType: String, fileName: String) {
         scope.launch {
             val outcome = withContext(NonCancellable) { OutputSaver.saveToDocument(appContext, file, target) }
             saving = false
-            Toast.makeText(appContext, outcome.message, Toast.LENGTH_SHORT).show()
+            Toast.makeText(appContext, outcome.message(appContext), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -56,7 +58,7 @@ fun SaveButtons(file: File, mimeType: String, fileName: String) {
                 OutputSaver.saveToDefault(appContext, listOf(SaveItem(file, mimeType, fileName)))
             }
             saving = false
-            Toast.makeText(appContext, outcome.message, Toast.LENGTH_LONG).show()
+            Toast.makeText(appContext, outcome.message(appContext), Toast.LENGTH_LONG).show()
         }
     }
     ShortcutHandler(KeyboardShortcuts.Action.SAVE) { saveToDefault() }
@@ -76,11 +78,11 @@ fun SaveButtons(file: File, mimeType: String, fileName: String) {
         if (saving) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Saving…", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.saving), fontWeight = FontWeight.Bold)
         } else {
             Icon(Icons.Default.Download, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Save to $destinationLabel", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.save_to, destinationLabel), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     OutlinedButton(
@@ -92,7 +94,7 @@ fun SaveButtons(file: File, mimeType: String, fileName: String) {
     ) {
         Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(6.dp))
-        Text("Save as… (choose folder and name)", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.save_as), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
     }
     }
 }
@@ -102,7 +104,7 @@ fun SaveButtons(file: File, mimeType: String, fileName: String) {
  * (pick one folder once, never one dialog per file). Shows progress while saving.
  */
 @Composable
-fun SaveAllButtons(items: List<SaveItem>, noun: String = "files") {
+fun SaveAllButtons(items: List<SaveItem>, noun: String = stringResource(R.string.noun_files)) {
     val context = LocalContext.current
     val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
@@ -111,11 +113,11 @@ fun SaveAllButtons(items: List<SaveItem>, noun: String = "files") {
     val saving = progress != null
 
     fun run(save: suspend (onProgress: (Int, Int) -> Unit) -> com.omniforge.apparat.core.util.SaveOutcome) {
-        progress = "Saving…"
+        progress = appContext.getString(R.string.saving)
         scope.launch {
-            val outcome = withContext(NonCancellable) { save { done, total -> progress = "Saving $done of $total…" } }
+            val outcome = withContext(NonCancellable) { save { done, total -> progress = appContext.getString(R.string.saving_progress, done, total) } }
             progress = null
-            Toast.makeText(appContext, outcome.message, Toast.LENGTH_LONG).show()
+            Toast.makeText(appContext, outcome.message(appContext), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -141,11 +143,11 @@ fun SaveAllButtons(items: List<SaveItem>, noun: String = "files") {
         if (saving) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(progress ?: "Saving…", fontWeight = FontWeight.Bold)
+            Text(progress ?: stringResource(R.string.saving), fontWeight = FontWeight.Bold)
         } else {
             Icon(Icons.Default.Download, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Save all ${items.size} $noun to $destinationLabel", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.save_all_to, items.size, noun, destinationLabel), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     OutlinedButton(
@@ -157,7 +159,7 @@ fun SaveAllButtons(items: List<SaveItem>, noun: String = "files") {
     ) {
         Icon(Icons.Default.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(6.dp))
-        Text("Save all to a folder…", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.save_all_to_folder), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
     }
     }
 }

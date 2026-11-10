@@ -25,9 +25,11 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.omniforge.apparat.core.jobs.ToolJobs
+import com.omniforge.apparat.core.settings.AppLanguage
 import com.omniforge.apparat.core.settings.AppSettings
 import com.omniforge.apparat.core.theme.ApparatTheme
 import com.omniforge.apparat.core.ui.KeyboardShortcuts
+import com.omniforge.apparat.core.util.CrashLog
 import com.omniforge.apparat.core.util.FileUtils
 import java.awt.datatransfer.DataFlavor
 import java.awt.dnd.DnDConstants
@@ -36,13 +38,16 @@ import java.awt.dnd.DropTargetDropEvent
 import java.io.File
 import kotlin.concurrent.thread
 
-const val APP_VERSION = "1.5.0"
+const val APP_VERSION = "1.6.0"
 
 fun main(args: Array<String>) {
     val appStartTime = System.currentTimeMillis()
     // Wayland/X11 scaling is picked up by Skia; keep text antialiasing crisp on Linux.
     System.setProperty("awt.useSystemAAFontSettings", "lcd")
     if (args.any { it == "--version" }) { println("Apparat $APP_VERSION"); return }
+    android.content.pm.PackageManager.versionName = APP_VERSION
+    // The language chosen in Settings (or the computer's), for the window and the command line alike.
+    AppLanguage.wrap(Context.app)
     com.omniforge.apparat.desktop.platform.HwAccel.enabled = AppSettings(Context.app).hardwareVideo
     if (args.any { it == "--self-test" }) kotlin.system.exitProcess(runSelfTest())
     if (args.any { it == "--help" || it == "-h" }) { println(CLI_HELP); return }
@@ -56,6 +61,7 @@ fun main(args: Array<String>) {
     if (System.getProperty("apparat.multiInstance") == null && SingleInstance.handOff(initialFiles)) return
 
     val context = Context.app
+    CrashLog.install(context)
     ToastHost.install()
     ToolJobs.onActivityCreated(context, restoring = false)
     thread(isDaemon = true, name = "cache-cleanup") { FileUtils.cleanStaleCache(context, appStartTime = appStartTime) }

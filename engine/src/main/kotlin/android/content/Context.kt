@@ -1,5 +1,7 @@
 package android.content
 
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.omniforge.apparat.desktop.platform.DesktopPaths
@@ -9,6 +11,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.Locale
 import java.util.Properties
 
 /**
@@ -21,11 +24,26 @@ open class Context internal constructor() {
     val cacheDir: File get() = DesktopPaths.cacheDir
     val filesDir: File get() = DesktopPaths.dataDir
     val contentResolver: ContentResolver = ContentResolver()
+    val packageManager: android.content.pm.PackageManager get() = android.content.pm.PackageManager
 
     fun getSystemService(name: String): Any? = when (name) {
         CLIPBOARD_SERVICE -> ClipboardManager
         else -> null
     }
+
+    /** Only reached on Android 13+ code paths, which desktop never takes (SDK_INT is 0). */
+    fun <T> getSystemService(serviceClass: Class<T>): T =
+        throw UnsupportedOperationException("${serviceClass.simpleName} isn't available on desktop")
+
+    /** The Android app's strings in the app's language (see android/content/res/Resources.kt). */
+    val resources: Resources get() = Resources.of(Locale.getDefault())
+
+    fun getString(id: Int): String = resources.getString(id)
+
+    fun getString(id: Int, vararg formatArgs: Any?): String = resources.getString(id, *formatArgs)
+
+    /** On Android a context in another language; on desktop the language is the app-wide default. */
+    fun createConfigurationContext(config: Configuration): Context = this
 
     fun getSharedPreferences(name: String, mode: Int): SharedPreferences = SharedPreferences.named(name)
 
@@ -40,8 +58,8 @@ open class Context internal constructor() {
         const val NOTIFICATION_SERVICE = "notification"
         const val MODE_PRIVATE = 0
 
-        /** The single application context. */
-        val app: Context = Context()
+        /** The single application context, also the one activity. */
+        val app: Context = android.app.Activity()
     }
 }
 

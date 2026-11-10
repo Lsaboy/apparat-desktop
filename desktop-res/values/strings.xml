@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strings only the desktop app uses. They get R.string IDs after the Android app's own (see
+  generateAndroidR in engine/build.gradle.kts), so names here start with "desktop_" to stay clear
+  of the Android ones. A translation goes in desktop-res/values-xx/strings.xml; until then the
+  English here is shown, as Android does for a missing string.
+-->
+<resources>
+    <string name="desktop_badge">Desktop</string>
+
+    <string name="desktop_tool_batch_short">Batch</string>
+    <string name="desktop_tool_batch">Batch Processor</string>
+    <string name="desktop_tool_batch_desc">Compress, shrink or convert many PDFs, photos, videos or audio files at once, straight into a folder.</string>
+
+    <string name="desktop_tool_audio_convert_short">Audio Convert</string>
+    <string name="desktop_tool_audio_convert">Audio Converter</string>
+    <string name="desktop_tool_audio_convert_desc">Convert audio (or a video\'s sound) to MP3, M4A, Opus, FLAC or WAV, with optional volume levelling.</string>
+
+    <string name="desktop_tool_video_rotate_short">Rotate Video</string>
+    <string name="desktop_tool_video_rotate">Rotate, Flip &amp; Speed</string>
+    <string name="desktop_tool_video_rotate_desc">Rotate or flip a video, or speed it up / slow it down (sound kept in tune).</string>
+
+    <string name="desktop_tool_watch_folder">Watch Folder</string>
+    <string name="desktop_tool_watch_folder_desc">Pick a folder; every PDF, photo, video or audio file dropped into it is processed automatically.</string>
+
+
+    <string name="desktop_tool_video_join">Join Videos</string>
+    <string name="desktop_tool_video_join_desc">Join clips into one video, in the order you choose. Lossless when the clips match.</string>
+
+    <string name="desktop_tool_video_crop">Crop Video</string>
+    <string name="desktop_tool_video_crop_desc">Crop a video to square, 9:16 for stories, 16:9, 4:5 or 4:3, centred.</string>
+
+    <string name="desktop_tool_video_resize_short">Resize Video</string>
+    <string name="desktop_tool_video_resize">Resolution &amp; Frame Rate</string>
+    <string name="desktop_tool_video_resize_desc">Change a video\'s resolution (4K to 360p) or frame rate.</string>
+
+    <string name="desktop_tool_video_frames_short">Frames</string>
+    <string name="desktop_tool_video_frames">Frames &amp; Contact Sheet</string>
+    <string name="desktop_tool_video_frames_desc">Save evenly spaced frames from a video as images, or one contact-sheet picture of thumbnails.</string>
+</resources>

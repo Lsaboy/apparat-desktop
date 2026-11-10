@@ -1,5 +1,6 @@
 package com.omniforge.apparat.engine.video
 
+import com.omniforge.apparat.R
 import android.content.Context
 import android.net.Uri
 import com.omniforge.apparat.core.util.FileUtils
@@ -127,6 +128,74 @@ object VideoEngine {
                 listOf("-c:a", "aac", "-b:a", "128k", "-ac", "2") + mp4Flags + target.absolutePath
         }
         onCodecUsed(used.codec)
+        output
+    }
+
+    /**
+     * Re-encodes so the whole file lands under [targetBytes]. The bitrate comes from the clip's length
+     * (see [VideoTargetSize]). Audio is re-encoded as AAC so its share of the budget is known. If the
+     * first encode still comes out too big, it runs once more at a bitrate scaled down by the
+     * overshoot. Never upscales.
+     */
+    suspend fun shrinkToTargetSize(
+        context: Context,
+        inputUri: Uri,
+        targetBytes: Long,
+        codec: VideoCodecChoice = VideoCodecChoice.H264,
+        onCodecUsed: (VideoCodecChoice) -> Unit = {},
+        onProgress: (Float, String) -> Unit = { _, _ -> }
+    ): Result<File> = runCatchingCancellable {
+        withContext(Dispatchers.IO) { VideoDecodeSupport.requireDecodable(context, inputUri) }
+        val info = probe(inputUri)
+        val durationMs = (info.durationSec * 1000).toLong()
+        // A long clip gets thinner audio before it is refused.
+        val audioChoices = if (info.hasAudio) listOf(128_000, 64_000) else listOf(0)
+        val (audioBitrate, plan) = audioChoices.firstNotNullOfOrNull { audio ->
+            VideoTargetSize.plan(targetBytes, durationMs, audio)?.let { audio to it }
+        } ?: throw IllegalArgumentException(
+            "This clip is too long to fit in ${FileUtils.formatFileSize(targetBytes)}. " +
+                "It needs at least ${FileUtils.formatFileSize(VideoTargetSize.minimumBytes(durationMs, audioChoices.last()))}. " +
+                "Trim it first or pick a bigger size."
+        )
+        val progress = Progress(onProgress)
+        val shortSide = min(info.displayWidth, info.displayHeight)
+        val filters = mutableListOf<String>()
+        val (w, h) = if (shortSide > plan.shortSide) {
+            val scale = plan.shortSide.toFloat() / shortSide
+            (even(info.displayWidth * scale) to even(info.displayHeight * scale)).also { (sw, sh) -> filters += "scale=$sw:$sh:flags=lanczos" }
+        } else {
+            floorEven(info.displayWidth, info.displayHeight).also { (sw, sh) ->
+                if (sw != info.displayWidth || sh != info.displayHeight) filters += "scale=$sw:$sh"
+            }
+        }
+        val audioArgs = if (audioBitrate > 0) listOf("-c:a", "aac", "-b:a", "${audioBitrate / 1000}k", "-ac", "2") else emptyList()
+        val output = FileUtils.createTempOutputFile(context, "shrunk", ".mp4")
+        val targetText = FileUtils.formatFileSize(targetBytes)
+
+        suspend fun encode(bitrate: Int, label: String): VideoCodecChoice {
+            // The bitrate is the budget, so it is not scaled per codec: HEVC/AV1 just look better at it.
+            val job = EncodeJob(info, w, h, bitrate, allowFullGpu = true, exactBitrate = true)
+            return encodeVideo(codec, job, output, progress, label, info.durationSec) { args, target ->
+                args.input + listOf("-i", inputUri.file.absolutePath, "-map", "0:v:0", "-map", "0:a:0?") + args.vfArgs(filters) +
+                    args.encoder + audioArgs + mp4Flags + target.absolutePath
+            }.codec
+        }
+
+        val underTarget = context.getString(R.string.vid_under_target, targetText)
+        progress.post(0f, "$underTarget...", force = true)
+        var used = encode(plan.videoBitrate, underTarget)
+        val firstSize = output.length()
+        if (firstSize > targetBytes) {
+            val retry = VideoTargetSize.retryBitrate(plan.videoBitrate, targetBytes, firstSize)
+            used = encode(retry, context.getString(R.string.vid_over_retry))
+        }
+        if (output.length() > targetBytes) {
+            output.delete()
+            throw IllegalStateException(
+                "The encoder couldn't get the video under $targetText. Try a bigger size or trim the clip."
+            )
+        }
+        onCodecUsed(used)
         output
     }
 

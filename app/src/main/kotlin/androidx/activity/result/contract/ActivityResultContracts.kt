@@ -32,6 +32,11 @@ object ActivityResultContracts {
         override fun launchDesktop(input: Uri?): Uri? = DesktopDialogs.chooseFolder(input?.file)?.let(Uri::fromFile)
     }
 
+    /** Never launched on desktop: PackageManager reports no camera, so the camera button is hidden. */
+    class TakePicture : ActivityResultContract<Uri, Boolean>() {
+        override fun launchDesktop(input: Uri): Boolean = false
+    }
+
     /** Desktop apps need no runtime permissions. */
     class RequestPermission : ActivityResultContract<String, Boolean>() {
         override fun launchDesktop(input: String): Boolean = true

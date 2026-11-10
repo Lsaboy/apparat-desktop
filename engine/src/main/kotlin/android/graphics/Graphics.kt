@@ -28,6 +28,12 @@ class Bitmap private constructor(val width: Int, val height: Int, internal var d
         return false
     }
 
+    /** Desktop bitmaps always keep their alpha; [hasAlpha] looks at the pixels. */
+    fun setHasAlpha(hasAlpha: Boolean) {}
+
+    /** As on Android for ARGB_8888: four bytes a pixel. */
+    val byteCount: Int get() = width * height * 4
+
     fun getPixel(x: Int, y: Int): Int = data[y * width + x]
 
     fun setPixel(x: Int, y: Int, color: Int) {
@@ -62,6 +68,17 @@ class Bitmap private constructor(val width: Int, val height: Int, internal var d
         @JvmStatic
         fun createBitmap(pixels: IntArray, width: Int, height: Int, config: Config): Bitmap =
             Bitmap(width, height, pixels.copyOf(width * height), config)
+
+        /** The [width] × [height] area of [source] at ([x], [y]), as a new bitmap. */
+        @JvmStatic
+        fun createBitmap(source: Bitmap, x: Int, y: Int, width: Int, height: Int): Bitmap {
+            require(x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= source.width && y + height <= source.height) {
+                "x + width and y + height must be inside the bitmap"
+            }
+            val out = IntArray(width * height)
+            source.getPixels(out, 0, width, x, y, width, height)
+            return Bitmap(width, height, out, source.config)
+        }
 
         /** Wraps [pixels] without copying. */
         @JvmStatic
@@ -101,12 +118,128 @@ class Canvas(private val bitmap: Bitmap) {
             }
         }
     }
+
+    /** A dot of [radius] around ([cx], [cy]), filled or as a ring of [Paint.strokeWidth]. */
+    fun drawCircle(cx: Float, cy: Float, radius: Float, paint: Paint) {
+        val half = if (paint.style == Paint.Style.STROKE) paint.strokeWidth / 2 else 0f
+        val outer = radius + half
+        fill(paint, cx - outer, cy - outer, cx + outer, cy + outer) { x, y ->
+            val d = kotlin.math.hypot(x - cx, y - cy)
+            if (paint.style == Paint.Style.STROKE) half - kotlin.math.abs(d - radius) else radius - d
+        }
+    }
+
+    /**
+     * [path]'s lines stroked [Paint.strokeWidth] wide with round caps and joins (the only kind the
+     * app draws), or its outline filled when the paint is FILL.
+     */
+    fun drawPath(path: Path, paint: Paint) {
+        val pts = path.points
+        if (pts.isEmpty()) return
+        if (paint.style != Paint.Style.STROKE) {
+            if (pts.size == 1) return
+            drawPolygon(pts, paint)
+            return
+        }
+        val r = paint.strokeWidth / 2
+        val minX = pts.minOf { it.first } - r; val maxX = pts.maxOf { it.first } + r
+        val minY = pts.minOf { it.second } - r; val maxY = pts.maxOf { it.second } + r
+        fill(paint, minX, minY, maxX, maxY) { x, y ->
+            var best = Float.MAX_VALUE
+            if (pts.size == 1) best = kotlin.math.hypot(x - pts[0].first, y - pts[0].second)
+            for (i in 1 until pts.size) best = minOf(best, segmentDistance(x, y, pts[i - 1], pts[i]))
+            r - best
+        }
+    }
+
+    private fun drawPolygon(pts: List<Pair<Float, Float>>, paint: Paint) {
+        fill(paint, pts.minOf { it.first }, pts.minOf { it.second }, pts.maxOf { it.first }, pts.maxOf { it.second }) { x, y ->
+            var inside = false
+            var j = pts.size - 1
+            for (i in pts.indices) {
+                val (xi, yi) = pts[i]
+                val (xj, yj) = pts[j]
+                if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside
+                j = i
+            }
+            if (inside) 1f else 0f
+        }
+    }
+
+    private fun segmentDistance(x: Float, y: Float, a: Pair<Float, Float>, b: Pair<Float, Float>): Float {
+        val dx = b.first - a.first
+        val dy = b.second - a.second
+        val len2 = dx * dx + dy * dy
+        val t = if (len2 == 0f) 0f else (((x - a.first) * dx + (y - a.second) * dy) / len2).coerceIn(0f, 1f)
+        return kotlin.math.hypot(x - (a.first + t * dx), y - (a.second + t * dy))
+    }
+
+    /**
+     * Blends [Paint.color] into the pixels in the box, each covered by how far inside the shape its
+     * centre is ([inside] gives that distance in pixels; half a pixel either side is antialiased).
+     */
+    private inline fun fill(paint: Paint, left: Float, top: Float, right: Float, bottom: Float, inside: (Float, Float) -> Float) {
+        val d = bitmap.pixels
+        val x0 = kotlin.math.floor(left - 1).toInt().coerceAtLeast(0)
+        val y0 = kotlin.math.floor(top - 1).toInt().coerceAtLeast(0)
+        val x1 = kotlin.math.ceil(right + 1).toInt().coerceAtMost(bitmap.width - 1)
+        val y1 = kotlin.math.ceil(bottom + 1).toInt().coerceAtMost(bitmap.height - 1)
+        val alpha = paint.color ushr 24
+        for (y in y0..y1) {
+            for (x in x0..x1) {
+                val distance = inside(x + 0.5f, y + 0.5f)
+                val coverage = if (paint.isAntiAlias) (distance + 0.5f).coerceIn(0f, 1f) else if (distance >= 0f) 1f else 0f
+                if (coverage <= 0f) continue
+                val a = (alpha * coverage + 0.5f).toInt()
+                val i = y * bitmap.width + x
+                d[i] = Color.blend((a shl 24) or (paint.color and 0xFFFFFF), d[i])
+            }
+        }
+    }
 }
 
-class Paint {
+class Paint(flags: Int = 0) {
+    enum class Style { FILL, STROKE, FILL_AND_STROKE }
+    enum class Cap { BUTT, ROUND, SQUARE }
+    enum class Join { MITER, ROUND, BEVEL }
+
     var colorFilter: ColorMatrixColorFilter? = null
-    var isAntiAlias: Boolean = true
+    var isAntiAlias: Boolean = flags and ANTI_ALIAS_FLAG != 0
     var isFilterBitmap: Boolean = true
+    var color: Int = Color.BLACK
+    var style: Style = Style.FILL
+    var strokeWidth: Float = 0f
+    var strokeCap: Cap = Cap.BUTT
+    var strokeJoin: Join = Join.MITER
+
+    companion object {
+        const val ANTI_ALIAS_FLAG = 1
+        const val FILTER_BITMAP_FLAG = 2
+    }
+}
+
+/** Straight lines only, which is all the app draws. */
+class Path {
+    internal val points = mutableListOf<Pair<Float, Float>>()
+
+    fun moveTo(x: Float, y: Float) {
+        points.clear()
+        points += x to y
+    }
+
+    fun lineTo(x: Float, y: Float) {
+        if (points.isEmpty()) points += 0f to 0f
+        points += x to y
+    }
+
+    fun reset() = points.clear()
+}
+
+object BitmapFactory {
+    /** The image at [pathName], or null if it can't be read. */
+    @JvmStatic
+    fun decodeFile(pathName: String): Bitmap? =
+        runCatching { SkiaImages.decode(java.io.File(pathName).readBytes()) }.getOrNull()
 }
 
 /** 4x5 colour matrix, same layout and semantics as android.graphics.ColorMatrix. */
