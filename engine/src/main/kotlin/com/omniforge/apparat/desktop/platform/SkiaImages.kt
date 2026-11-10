@@ -2,6 +2,7 @@ package com.omniforge.apparat.desktop.platform
 
 import android.graphics.Bitmap
 import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorSpace
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.EncodedImageFormat
@@ -27,12 +28,13 @@ object SkiaImages {
         return Image.makeRaster(info(bitmap.width, bitmap.height), buf.array(), bitmap.width * 4)
     }
 
+    /** Pixels of [image]; colour-managed photos (iPhone Display P3, Adobe RGB) are converted to sRGB. */
     fun fromImage(image: Image): Bitmap {
         val w = image.width
         val h = image.height
         val bytes = ByteArray(w * h * 4)
         val bmp = org.jetbrains.skia.Bitmap()
-        bmp.allocPixels(info(w, h))
+        bmp.allocPixels(ImageInfo(w, h, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL, ColorSpace.sRGB))
         try {
             check(image.readPixels(bmp, 0, 0)) { "Could not read image pixels" }
             val raw = bmp.readPixels(info(w, h), w * 4, 0, 0) ?: error("Could not read image pixels")

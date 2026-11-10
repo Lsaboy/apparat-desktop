@@ -79,7 +79,8 @@ and `ci-flatpak` branches (throwaway branches, safe to delete; they are force-pu
 │   │                        (Uri = a file, Context, Bitmap, Toast, SharedPreferences, ClipboardManager,
 │   │                        PdfRenderer, MediaMetadataRetriever, Base64…)
 │   ├── engine/pdf           PdfEngine on Apache PDFBox 3 (same functions as Android)
-│   ├── engine/image         BitmapDecoder + ImageEngine on Skia; lossless JPEG EXIF handling
+│   ├── engine/image         BitmapDecoder + ImageEngine on Skia; lossless JPEG EXIF handling;
+│   │                        HEIC/AVIF decoded by FFmpeg with their colour profile put back
 │   ├── engine/video         VideoEngine on the bundled FFmpeg (libx264, AAC…)
 │   └── core/util            FileUtils / CodecSupport for desktop
 ├── app/         Compose Desktop window
@@ -187,7 +188,7 @@ Known pitfalls and what the app does about them:
 | Saves to Downloads/Apparat (MediaStore) | Saves to `~/Downloads/Apparat` (`%USERPROFILE%\Downloads\Apparat` on Windows), or the folder picked in Settings |
 | Media3 hardware encoding | FFmpeg: GPU encoding where it works (see "Hardware video"), otherwise x264/x265/SVT-AV1 |
 | Trim & Mute re-encodes the frames before the first keyframe | Stream copy; the MP4 edit list starts playback exactly at the chosen time |
-| HEIC output | Not offered (HEIC and AVIF photos can still be opened) |
+| HEIC output | Not offered (HEIC and AVIF photos can still be opened and converted to JPG, PNG or WEBP) |
 | Back gesture | Esc, Alt+Left, or the back arrow |
 | Launcher icon variant | Changes the window/taskbar icon |
 | Background service + notification | Jobs run while the window is open; a desktop notification says when a tool you left has finished. Closing the window during a job asks first |

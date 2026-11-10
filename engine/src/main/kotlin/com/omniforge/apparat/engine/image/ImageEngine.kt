@@ -13,6 +13,7 @@ import com.drew.metadata.exif.ExifSubIFDDirectory
 import com.drew.metadata.exif.GpsDirectory
 import com.omniforge.apparat.core.util.CodecSupport
 import com.omniforge.apparat.core.util.FileUtils
+import com.omniforge.apparat.desktop.platform.ImageChunks
 import com.omniforge.apparat.desktop.platform.JpegExif
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -210,16 +211,20 @@ object ImageEngine {
         inputUri: Uri,
         targetFormat: ImageOutputFormat,
         quality: Int = 90,
+        stripExif: Boolean = true,
         onReducedResolution: () -> Unit = {}
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
-            BitmapDecoder.retryOnOutOfMemory(BitmapDecoder.effectivePixelBudget(context), onReducedResolution) { maxPixels ->
+            val outputFile = BitmapDecoder.retryOnOutOfMemory(BitmapDecoder.effectivePixelBudget(context), onReducedResolution) { maxPixels ->
                 val original = BitmapDecoder.decode(context, inputUri, maxPixels = maxPixels)
-                val outputFile = FileUtils.createTempOutputFile(context, "converted", targetFormat.extension)
+                val file = FileUtils.createTempOutputFile(context, "converted", targetFormat.extension)
                 val toWrite = if (targetFormat == ImageOutputFormat.JPEG && original.hasAlpha()) flattenOnWhite(original) else original
-                writeBitmap(toWrite, outputFile, targetFormat, quality)
-                outputFile
+                writeBitmap(toWrite, file, targetFormat, quality)
+                file
             }
+            // As on Android: with stripping off, the date taken, camera tags and location are kept.
+            if (!stripExif) runCatching { copyCameraExif(inputUri.file, outputFile, includeLocation = true) }
+            outputFile
         }
     }
 
@@ -237,8 +242,12 @@ object ImageEngine {
         }
     }
 
-    /** Copies Make/Model/DateTime/WhiteBalance/FocalLength/Flash from [source] into the JPEG [target]. */
-    private fun copyCameraExif(source: File, target: File) {
+    /**
+     * Copies Make/Model/DateTime/DateTimeOriginal/WhiteBalance/FocalLength/Flash (and with
+     * [includeLocation] the GPS position) from [source] (HEIC too) into [target], a JPEG, PNG or
+     * WEBP this engine wrote.
+     */
+    private fun copyCameraExif(source: File, target: File, includeLocation: Boolean = false) {
         val meta = ImageMetadataReader.readMetadata(source)
         val ifd0 = meta.getFirstDirectoryOfType(ExifIFD0Directory::class.java)
         val sub = meta.getFirstDirectoryOfType(ExifSubIFDDirectory::class.java)
@@ -248,13 +257,39 @@ object ImageEngine {
             make = ifd0?.getString(ExifIFD0Directory.TAG_MAKE)?.trim(),
             model = ifd0?.getString(ExifIFD0Directory.TAG_MODEL)?.trim(),
             dateTime = ifd0?.getString(ExifIFD0Directory.TAG_DATETIME)?.trim(),
+            dateTimeOriginal = sub?.getString(ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL)?.trim(),
             whiteBalance = sub?.getInteger(ExifSubIFDDirectory.TAG_WHITE_BALANCE_MODE),
             flash = sub?.getInteger(ExifSubIFDDirectory.TAG_FLASH),
-            focalLength = focal
+            focalLength = focal,
             // Orientation is deliberately not copied: the decoder already rotated the pixels.
+            gps = if (includeLocation) meta.getFirstDirectoryOfType(GpsDirectory::class.java)?.let(::gpsOf) else null
         )
         if (fields.isEmpty) return
-        target.writeBytes(JpegExif.rewrite(target.readBytes(), fields))
+        val bytes = target.readBytes()
+        target.writeBytes(
+            when {
+                JpegExif.isJpeg(bytes) -> JpegExif.rewrite(bytes, fields)
+                ImageChunks.isPng(bytes) -> ImageChunks.pngWithExif(bytes, JpegExif.tiff(fields))
+                ImageChunks.isWebp(bytes) -> ImageChunks.webpWithExif(bytes, JpegExif.tiff(fields))
+                else -> return
+            }
+        )
+    }
+
+    private fun gpsOf(dir: GpsDirectory): JpegExif.Gps? {
+        val lat = dir.getRationalArray(GpsDirectory.TAG_LATITUDE)?.takeIf { it.size == 3 } ?: return null
+        val lon = dir.getRationalArray(GpsDirectory.TAG_LONGITUDE)?.takeIf { it.size == 3 } ?: return null
+        val latRef = dir.str(GpsDirectory.TAG_LATITUDE_REF) ?: return null
+        val lonRef = dir.str(GpsDirectory.TAG_LONGITUDE_REF) ?: return null
+        return JpegExif.Gps(
+            latitudeRef = latRef,
+            latitude = lat.map { it.numerator to it.denominator },
+            longitudeRef = lonRef,
+            longitude = lon.map { it.numerator to it.denominator },
+            altitudeRef = dir.getInteger(GpsDirectory.TAG_ALTITUDE_REF),
+            altitude = dir.takeIf { it.containsTag(GpsDirectory.TAG_ALTITUDE) }?.getRational(GpsDirectory.TAG_ALTITUDE)
+                ?.let { it.numerator to it.denominator }
+        )
     }
 
     /**

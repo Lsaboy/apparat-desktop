@@ -6,8 +6,8 @@ import java.nio.ByteOrder
 
 /**
  * Lossless JPEG metadata surgery: drops EXIF/XMP/IPTC/comment segments without touching the
- * compressed image data, and can write a minimal EXIF block back (orientation and a few
- * camera fields).
+ * compressed image data, and can write a minimal EXIF block back (orientation, a few camera
+ * fields and optionally the location).
  */
 object JpegExif {
 
@@ -19,11 +19,24 @@ object JpegExif {
         val whiteBalance: Int? = null,
         val flash: Int? = null,
         /** Focal length as numerator/denominator. */
-        val focalLength: Pair<Long, Long>? = null
+        val focalLength: Pair<Long, Long>? = null,
+        val dateTimeOriginal: String? = null,
+        val gps: Gps? = null
     ) {
         val isEmpty get() = orientation == null && make == null && model == null && dateTime == null &&
-            whiteBalance == null && flash == null && focalLength == null
+            whiteBalance == null && flash == null && focalLength == null && dateTimeOriginal == null && gps == null
     }
+
+    /** Where the photo was taken, as EXIF stores it: degrees, minutes and seconds as numerator/denominator. */
+    data class Gps(
+        val latitudeRef: String,
+        val latitude: List<Pair<Long, Long>>,
+        val longitudeRef: String,
+        val longitude: List<Pair<Long, Long>>,
+        /** 0 above sea level, 1 below. */
+        val altitudeRef: Int? = null,
+        val altitude: Pair<Long, Long>? = null
+    )
 
     fun isJpeg(bytes: ByteArray): Boolean = bytes.size > 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()
 
@@ -80,30 +93,55 @@ object JpegExif {
         return Entry(tag, 2, b.size, b)
     }
 
+    private fun bytes(tag: Int, vararg v: Int) = Entry(tag, 1, v.size, ByteArray(v.size) { v[it].toByte() })
     private fun short(tag: Int, v: Int) = Entry(tag, 3, 1, byteArrayOf((v shr 8).toByte(), v.toByte()))
     private fun long(tag: Int, v: Long) = Entry(tag, 4, 1, ByteBuffer.allocate(4).putInt(v.toInt()).array())
-    private fun rational(tag: Int, n: Long, d: Long) = Entry(tag, 5, 1, ByteBuffer.allocate(8).putInt(n.toInt()).putInt(d.toInt()).array())
+    private fun rational(tag: Int, n: Long, d: Long) = rationals(tag, listOf(n to d))
+    private fun rationals(tag: Int, values: List<Pair<Long, Long>>): Entry {
+        val buf = ByteBuffer.allocate(8 * values.size)
+        for ((n, d) in values) buf.putInt(n.toInt()).putInt(d.toInt())
+        return Entry(tag, 5, values.size, buf.array())
+    }
 
-    /** "Exif\0\0" + big-endian TIFF with IFD0 (+ Exif sub-IFD when needed). */
-    internal fun buildExif(f: ExifFields): ByteArray {
+    /** "Exif\0\0" + [tiff]: the payload of a JPEG APP1 segment. */
+    internal fun buildExif(f: ExifFields): ByteArray = "Exif\u0000\u0000".toByteArray(Charsets.ISO_8859_1) + tiff(f)
+
+    /**
+     * Big-endian TIFF with IFD0 (+ Exif and GPS sub-IFDs when needed). PNG's eXIf chunk and
+     * WebP's EXIF chunk hold just this.
+     */
+    fun tiff(f: ExifFields): ByteArray {
         val ifd0 = mutableListOf<Entry>()
         f.make?.let { ifd0 += ascii(0x010F, it) }
         f.model?.let { ifd0 += ascii(0x0110, it) }
         f.orientation?.let { ifd0 += short(0x0112, it) }
         f.dateTime?.let { ifd0 += ascii(0x0132, it) }
         val sub = mutableListOf<Entry>()
+        f.dateTimeOriginal?.let { sub += ascii(0x9003, it) }
         f.flash?.let { sub += short(0x9209, it) }
         f.focalLength?.let { sub += rational(0x920A, it.first, it.second) }
         f.whiteBalance?.let { sub += short(0xA403, it) }
+        val gps = mutableListOf<Entry>()
+        f.gps?.let { g ->
+            gps += bytes(0x0000, 2, 2, 0, 0) // GPS version 2.2
+            gps += ascii(0x0001, g.latitudeRef)
+            gps += rationals(0x0002, g.latitude)
+            gps += ascii(0x0003, g.longitudeRef)
+            gps += rationals(0x0004, g.longitude)
+            g.altitudeRef?.let { gps += bytes(0x0005, it) }
+            g.altitude?.let { gps += rational(0x0006, it.first, it.second) }
+        }
 
         fun ifdSize(n: Int, entries: List<Entry>) = 2 + n * 12 + 4 + entries.sumOf { if (it.data.size > 4) it.data.size + (it.data.size and 1) else 0 }
-        val n0 = ifd0.size + if (sub.isNotEmpty()) 1 else 0
+        val n0 = ifd0.size + (if (sub.isNotEmpty()) 1 else 0) + (if (gps.isNotEmpty()) 1 else 0)
         val ifd0Offset = 8
         val subOffset = ifd0Offset + ifdSize(n0, ifd0)
+        val gpsOffset = subOffset + if (sub.isNotEmpty()) ifdSize(sub.size, sub) else 0
         if (sub.isNotEmpty()) ifd0 += long(0x8769, subOffset.toLong())
+        if (gps.isNotEmpty()) ifd0 += long(0x8825, gpsOffset.toLong())
         ifd0.sortBy { it.tag }
         sub.sortBy { it.tag }
-        val total = subOffset + if (sub.isNotEmpty()) ifdSize(sub.size, sub) else 0
+        val total = gpsOffset + if (gps.isNotEmpty()) ifdSize(gps.size, gps) else 0
         val buf = ByteBuffer.allocate(total).order(ByteOrder.BIG_ENDIAN)
         buf.put('M'.code.toByte()); buf.put('M'.code.toByte()); buf.putShort(42); buf.putInt(ifd0Offset)
 
@@ -128,6 +166,7 @@ object JpegExif {
         }
         writeIfd(ifd0Offset, ifd0)
         if (sub.isNotEmpty()) writeIfd(subOffset, sub)
-        return "Exif\u0000\u0000".toByteArray(Charsets.ISO_8859_1) + buf.array()
+        if (gps.isNotEmpty()) writeIfd(gpsOffset, gps)
+        return buf.array()
     }
 }

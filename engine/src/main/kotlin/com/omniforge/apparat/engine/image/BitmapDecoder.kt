@@ -6,6 +6,8 @@ import android.net.Uri
 import com.drew.imaging.ImageMetadataReader
 import com.drew.metadata.exif.ExifIFD0Directory
 import com.omniforge.apparat.desktop.platform.Ffmpeg
+import com.omniforge.apparat.desktop.platform.HeifIcc
+import com.omniforge.apparat.desktop.platform.ImageChunks
 import com.omniforge.apparat.desktop.platform.MediaProbe
 import com.omniforge.apparat.desktop.platform.SkiaImages
 import kotlinx.coroutines.runBlocking
@@ -41,17 +43,20 @@ object BitmapDecoder {
             throw IllegalStateException("Could not open the selected image. Pick it again.", e)
         }
         // Skia applies the EXIF orientation while decoding; FFmpeg applies HEIF/TIFF rotation itself.
-        val decoded = SkiaImages.decode(bytes) ?: decodeWithFfmpeg(context, file)
+        val decoded = SkiaImages.decode(bytes) ?: decodeWithFfmpeg(context, file, bytes)
             ?: throw IllegalArgumentException("Could not read this image. The file may be damaged or in an unsupported format.")
         val (w, h) = targetSize(decoded.width, decoded.height, maxDimension, maxPixels)
         return if (w != decoded.width || h != decoded.height) Bitmap.createScaledBitmap(decoded, w, h, true) else decoded
     }
 
-    private fun decodeWithFfmpeg(context: Context, file: File): Bitmap? = runCatching {
+    private fun decodeWithFfmpeg(context: Context, file: File, bytes: ByteArray): Bitmap? = runCatching {
         val out = File(context.cacheDir, "work_decode_${System.nanoTime()}.png")
         try {
             runBlocking { Ffmpeg.run(listOf("-i", file.absolutePath, "-frames:v", "1", "-update", "1", out.absolutePath)) }
-            SkiaImages.decode(out.readBytes())
+            val png = out.readBytes()
+            // FFmpeg drops a HEIC's colour profile; put it back so the colours are converted to sRGB.
+            val icc = HeifIcc.iccProfile(bytes)
+            SkiaImages.decode(icc?.let { runCatching { ImageChunks.pngWithIcc(png, it) }.getOrNull() } ?: png)
         } finally {
             out.delete()
         }
