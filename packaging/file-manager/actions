@@ -1,0 +1,11 @@
+# The "Send to Apparat" right-click entries: file type | menu label | `apparat --batch` arguments.
+# install-user.sh makes the Linux file-manager entries from this list; the Windows ones in
+# windows/ are written by hand and should match it.
+pdf|Compress PDFs|compress-pdf
+image|Shrink photos|shrink-photo
+image|Photos under 200 KB|photo-under-kb --kb 200
+image|Convert photos to JPEG|convert-image --format jpeg
+image|Remove photo metadata|strip-exif
+video|Shrink videos (720p)|shrink-video --preset 720
+video|Convert videos to MP4|convert-video
+audio|Convert audio to MP3|convert-audio --format mp3

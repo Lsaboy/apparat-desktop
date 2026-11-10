@@ -30,6 +30,16 @@ val DESKTOP_ONLY_TOOLS: List<ToolItem> = listOf(
         keywords = listOf("audio", "convert", "mp3", "m4a", "aac", "opus", "ogg", "flac", "wav", "music", "podcast", "normalize", "loudness", "volume")
     ),
     ToolItem(
+        id = "audio_cut_join",
+        shortTitle = R.string.desktop_tool_audio_cut_join_short,
+        title = R.string.desktop_tool_audio_cut_join,
+        description = R.string.desktop_tool_audio_cut_join_desc,
+        category = ToolCategory.VIDEO,
+        route = "audio_cut_join",
+        badge = R.string.desktop_badge,
+        keywords = listOf("audio", "trim", "cut", "join", "merge", "combine", "split", "silence", "mp3", "music", "podcast", "tracks", "songs")
+    ),
+    ToolItem(
         id = "video_rotate",
         shortTitle = R.string.desktop_tool_video_rotate_short,
         title = R.string.desktop_tool_video_rotate,

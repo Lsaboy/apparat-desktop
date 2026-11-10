@@ -73,7 +73,7 @@ object DesktopVideoTools {
 
     private suspend fun runInto(args: List<String>, output: File, duration: Double, env: FfmpegEnv = FfmpegEnv.NONE, onProgress: (Float) -> Unit) {
         try {
-            Ffmpeg.run(args + output.absolutePath, duration, env, onProgress)
+            Ffmpeg.run(args + output.absolutePath, duration, env, onProgress = onProgress)
             check(output.isFile && output.length() > 0) { "FFmpeg produced no output." }
         } catch (t: Throwable) {
             output.delete()

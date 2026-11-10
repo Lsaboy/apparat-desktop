@@ -8,5 +8,5 @@ Icon=com.omniforge.Apparat
 Terminal=false
 Categories=Utility;Office;Graphics;AudioVideo;
 Keywords=pdf;merge;split;compress;video;gif;mp4;image;exif;qr;checksum;json;base64;
-MimeType=application/pdf;image/jpeg;image/png;image/webp;image/heic;video/mp4;video/x-matroska;video/webm;video/quicktime;
+MimeType=application/pdf;image/jpeg;image/png;image/webp;image/heic;video/mp4;video/x-matroska;video/webm;video/quicktime;audio/mpeg;audio/mp4;audio/x-m4a;audio/aac;audio/ogg;audio/opus;audio/flac;audio/x-flac;audio/wav;audio/x-wav;
 StartupWMClass=apparat

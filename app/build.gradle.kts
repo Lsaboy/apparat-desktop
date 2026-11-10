@@ -167,7 +167,9 @@ compose.desktop {
                 "pdf" to "application/pdf",
                 "jpg" to "image/jpeg", "jpeg" to "image/jpeg", "png" to "image/png", "webp" to "image/webp",
                 "heic" to "image/heic", "mp4" to "video/mp4", "mkv" to "video/x-matroska",
-                "webm" to "video/webm", "mov" to "video/quicktime"
+                "webm" to "video/webm", "mov" to "video/quicktime",
+                "mp3" to "audio/mpeg", "m4a" to "audio/mp4", "ogg" to "audio/ogg", "opus" to "audio/opus",
+                "flac" to "audio/flac", "wav" to "audio/wav"
             )) {
                 fileAssociation(mimeType = mime, extension = ext, description = "Open with Apparat")
             }
@@ -219,6 +221,8 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
             else cfg + "\n[JavaOptions]\njava-options=-Dapparat.cli=true\n"
         image.resolve("app/apparat-cli.cfg").writeText(cliCfg)
         logger.lifecycle("Added console launcher: ${image.resolve("apparat-cli.exe")}")
+        // Explorer "Send to" entries; sendto\install-sendto.cmd adds them for the user.
+        rootProject.file("packaging/file-manager/windows").copyRecursively(image.resolve("sendto"), overwrite = true)
     }
 }
 

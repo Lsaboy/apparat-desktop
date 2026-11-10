@@ -118,13 +118,22 @@ with "Unresolved reference". Add a small stand-in under `engine/src/main/kotlin/
 Desktop-only tools: **Batch Processor** (one operation on many files, into a folder; drop a
 folder on the window to start one), **Watch Folder** (files saved into a folder get a batch
 operation automatically), **Audio Converter** (MP3/M4A/Opus/FLAC/WAV, bitrate, loudness
-levelling), **Rotate, Flip & Speed**, **Join Videos**, **Crop Video**, **Resolution & Frame
+levelling), **Audio Cut & Join** (trim, join several files, split at set times or at silences,
+keeping the source codec where it can), **Rotate, Flip & Speed**, **Join Videos**, **Crop Video**, **Resolution & Frame
 Rate** and **Frames & Contact Sheet**.
 Batches also run from a terminal: `apparat --batch compress-pdf ~/Scans` (see `apparat --help`).
 On Windows use `apparat-cli.exe`, installed next to `Apparat.exe` (per-user installs go to
 `%LOCALAPPDATA%\Apparat`); `Apparat.exe` is a GUI program and prints nothing. They are listed in
 `app/src/main/kotlin/com/omniforge/apparat/core/model/DesktopTools.kt`; see STRATEGY.md for how
 to add more.
+
+Right-click "Send to Apparat": `install-user.sh` adds entries to the file managers it finds
+(Nautilus and Nemo scripts, a Dolphin service menu, COSMIC Files context actions) that run a
+batch job on the selected files and show the result in a notification. COSMIC keeps all its
+context actions in one file, so the installer leaves that file alone if it holds actions of your
+own. On Windows, run `%LOCALAPPDATA%\Apparat\sendto\install-sendto.cmd` once to add the same
+entries to Explorer's **Send to** menu. The list of actions is
+`packaging/file-manager/actions`.
 
 Shortcuts: Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save as, Ctrl+F search tools, Esc or Alt+Left
 back.

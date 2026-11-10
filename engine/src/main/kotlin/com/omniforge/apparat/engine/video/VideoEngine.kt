@@ -231,7 +231,7 @@ object VideoEngine {
         onProgress: (Float) -> Unit
     ) {
         try {
-            Ffmpeg.run(args, durationSec, env, onProgress)
+            Ffmpeg.run(args, durationSec, env, onProgress = onProgress)
             if (!output.exists() || output.length() == 0L) throw IllegalStateException("FFmpeg produced no output.")
         } catch (t: Throwable) {
             output.delete()

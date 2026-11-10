@@ -202,9 +202,9 @@ class EndToEndUiTest {
 
     @Test
     fun desktopToolsAreListedOnHome() = e2e("desktopToolsAreListedOnHome") {
-        assertEquals(35, com.omniforge.apparat.core.model.ALL_TOOLS.size)
+        assertEquals(36, com.omniforge.apparat.core.model.ALL_TOOLS.size)
         open("home")
-        waitForText("35 Instruments")
+        waitForText("36 Instruments")
     }
 
     @Test
@@ -259,5 +259,33 @@ class EndToEndUiTest {
         waitForText("b.pdf")
         clickWhenEnabled("Merge 2 PDFs")
         waitForText("Merged 2 PDFs into one", 60_000)
+    }
+
+    @Test
+    fun droppedAudioGoesToCutAndJoin() = e2e("droppedAudioGoesToCutAndJoin") {
+        val tones = listOf("side_a.mp3", "side_b.mp3").map { name ->
+            File(work, name).also { f ->
+                if (!f.exists()) runBlocking { Ffmpeg.run(listOf("-f", "lavfi", "-i", "sine=duration=2", "-c:a", "libmp3lame", f.absolutePath)) }
+            }
+        }
+        val controller = AppController()
+        controller.handleFiles(tones)
+        assertEquals("audio_cut_join", controller.current)
+        setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides TestLifecycle) { ApparatDesktopApp(controller, AppSettings(Context.app)) }
+        }
+        waitForText("side_b.mp3")
+        waitForText("joined with no quality loss")
+        clickWhenEnabled("Join 2 files")
+        waitForText("Joined with no quality loss!", 60_000)
+        saveAndCheck("side_a_joined.mp3")
+        val joined = File(File(DesktopPaths.downloadsDir, "Apparat"), "side_a_joined.mp3")
+        assertEquals(4.0, MediaProbe.of(joined)!!.durationSec, 0.1)
+
+        button("Split").performClick()
+        button("At set times").performClick()
+        onNode(hasSetTextAction() and hasText("Split at")).performTextReplacement("1")
+        clickWhenEnabled("Split into parts")
+        waitForText("Split into 2 parts (ZIP)!", 60_000)
     }
 }

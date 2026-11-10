@@ -143,12 +143,14 @@ object Ffmpeg {
 
     /**
      * Runs ffmpeg with [args] (no "-y"/progress flags needed: they are added). [durationSec] lets
-     * [onProgress] report 0..1 from FFmpeg's progress output. Cancelling the coroutine kills FFmpeg.
+     * [onProgress] report 0..1 from FFmpeg's progress output. [onLog] gets every line FFmpeg logs
+     * (e.g. silencedetect's findings). Cancelling the coroutine kills FFmpeg.
      */
     suspend fun run(
         args: List<String>,
         durationSec: Double? = null,
         env: FfmpegEnv = FfmpegEnv.NONE,
+        onLog: (String) -> Unit = {},
         onProgress: (Float) -> Unit = {}
     ): Unit = withContext(Dispatchers.IO) {
         val command = listOf(ffmpeg, "-hide_banner", "-nostdin", "-y", "-progress", "pipe:1", "-nostats") + args
@@ -157,6 +159,7 @@ object Ffmpeg {
         val errReader = Thread {
             runCatching {
                 process.errorStream.bufferedReader().forEachLine { line ->
+                    onLog(line)
                     synchronized(log) {
                         log.addLast(line)
                         if (log.size > 60) log.removeFirst()

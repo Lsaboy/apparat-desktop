@@ -1,0 +1,46 @@
+#!/bin/sh
+# "Send to Apparat" from a file manager: runs `apparat --batch ARGS` on the selected files, puts
+# the results in an "Apparat" folder next to the first one, and reports with a notification.
+#   send-to-apparat BATCH-ARGS... -- FILE...
+# Nautilus, Nemo and Caja scripts may leave out the files: the selection is read from the
+# environment they set.
+set -u
+
+apparat="$(dirname "$0")/Apparat"
+[ -x "$apparat" ] || apparat=apparat
+
+# notify URGENCY TITLE TEXT
+notify() {
+    if command -v notify-send >/dev/null 2>&1; then notify-send -a Apparat -i com.omniforge.Apparat -u "$1" "$2" "$3"
+    elif command -v kdialog >/dev/null 2>&1; then kdialog --title "$2" --passivepopup "$3" 8
+    elif command -v zenity >/dev/null 2>&1; then zenity --notification --text="$2: $3"
+    else echo "$2: $3" >&2
+    fi
+}
+
+batch=""
+while [ $# -gt 0 ] && [ "$1" != "--" ]; do batch="$batch $1"; shift; done
+[ $# -gt 0 ] && shift
+if [ $# -eq 0 ]; then
+    selected="${NAUTILUS_SCRIPT_SELECTED_FILE_PATHS:-${NEMO_SCRIPT_SELECTED_FILE_PATHS:-${CAJA_SCRIPT_SELECTED_FILE_PATHS:-}}}"
+    old_ifs=$IFS
+    IFS='
+'
+    set -f
+    # shellcheck disable=SC2086
+    set -- $selected
+    set +f
+    IFS=$old_ifs
+fi
+[ $# -gt 0 ] || { notify normal "Apparat" "No files selected (only files on this computer can be sent)."; exit 2; }
+
+out="$(cd "$(dirname "$1")" && pwd)/Apparat"
+log="${XDG_CACHE_HOME:-$HOME/.cache}/apparat/send-to-apparat.log"
+mkdir -p "$(dirname "$log")"
+# shellcheck disable=SC2086
+if "$apparat" --batch $batch --out "$out" "$@" >"$log" 2>&1; then
+    notify normal "Apparat: finished" "$(tail -n 1 "$log"). Saved in $out"
+else
+    notify critical "Apparat: something went wrong" "$(grep -m 3 -E 'failed|rror' "$log" || tail -n 2 "$log")
+Full log: $log"
+fi

@@ -73,6 +73,12 @@ fun main(args: Array<String>) {
     // The page screens with a PDF open (renders take a moment, so render more frames).
     val pdf = samplePdf(File(out.parentFile, "screenshot-home/sample.pdf"))
     for (route in listOf("pdf_organize", "pdf_stamp", "pdf_sign")) shoot("07-$route-open", route, ThemeStyle.LIGHT, open = pdf)
+    // Audio Cut & Join with a file open, so its probe and trim range show.
+    val tone = File(out.parentFile, "screenshot-home/tone.mp3").apply { parentFile.mkdirs() }
+    if (!tone.exists()) kotlinx.coroutines.runBlocking {
+        com.omniforge.apparat.desktop.platform.Ffmpeg.run(listOf("-f", "lavfi", "-i", "sine=duration=95", "-c:a", "libmp3lame", tone.absolutePath))
+    }
+    shoot("08-audio_cut_join-open", "audio_cut_join", ThemeStyle.DARK, open = tone)
     var i = 10
     for (route in TOOL_ROUTES.sorted()) {
         shoot("${i++}-$route", route, if (i % 2 == 0) ThemeStyle.LIGHT else ThemeStyle.DARK)

@@ -63,7 +63,7 @@ object DesktopMediaTools {
         onProgress: (Float) -> Unit
     ) {
         try {
-            Ffmpeg.run(args + output.absolutePath, duration, env, onProgress)
+            Ffmpeg.run(args + output.absolutePath, duration, env, onProgress = onProgress)
             check(output.isFile && output.length() > 0) { "FFmpeg produced no output." }
         } catch (t: Throwable) {
             output.delete()
@@ -89,18 +89,21 @@ object DesktopMediaTools {
         val args = mutableListOf("-i", uri.file.absolutePath, "-map", "0:a:0", "-vn", "-sn", "-dn", "-map_metadata", "0")
         if (normalize) args += listOf("-af", "loudnorm=I=-16:TP=-1.5:LRA=11")
         val kbps = bitrateKbps.coerceIn(32, 320)
-        args += when (format) {
-            AudioConvertFormat.MP3 -> listOf("-c:a", "libmp3lame", "-b:a", "${kbps}k", "-id3v2_version", "3")
-            AudioConvertFormat.M4A -> listOf("-c:a", "aac", "-b:a", "${kbps}k", "-movflags", "+faststart")
-            AudioConvertFormat.OPUS -> listOf("-c:a", "libopus", "-b:a", "${kbps.coerceAtMost(256)}k")
-            AudioConvertFormat.FLAC -> listOf("-c:a", "flac")
-            AudioConvertFormat.WAV -> listOf("-c:a", "pcm_s16le")
-        }
+        args += audioCodecArgs(format, kbps)
         // loudnorm resamples to 192 kHz internally; bring it back to a normal rate.
         if (normalize) args += listOf("-ar", (info.audioSampleRate ?: 48000).coerceAtMost(48000).toString())
         onProgress(0f, "Converting to ${format.label}...")
         runInto(args, output, info.durationSec) { p -> onProgress(p, "Converting to ${format.label}... ${(p * 100).toInt()}%") }
         output
+    }
+
+    /** Encoder options for [format]; [kbps] applies to MP3/M4A/Opus. */
+    internal fun audioCodecArgs(format: AudioConvertFormat, kbps: Int): List<String> = when (format) {
+        AudioConvertFormat.MP3 -> listOf("-c:a", "libmp3lame", "-b:a", "${kbps}k", "-id3v2_version", "3")
+        AudioConvertFormat.M4A -> listOf("-c:a", "aac", "-b:a", "${kbps}k", "-movflags", "+faststart")
+        AudioConvertFormat.OPUS -> listOf("-c:a", "libopus", "-b:a", "${kbps.coerceAtMost(256)}k")
+        AudioConvertFormat.FLAC -> listOf("-c:a", "flac")
+        AudioConvertFormat.WAV -> listOf("-c:a", "pcm_s16le")
     }
 
     /** atempo filters for [speed] (each stage limited to 0.5..2 for the best quality). */

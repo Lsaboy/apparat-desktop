@@ -79,7 +79,8 @@ val TOOL_ROUTES = setOf(
     "qr_studio", "hash_verifier", "json_tool", "base64_studio",
     // Desktop-only tools (core/model/DesktopTools.kt)
     "audio_convert", "video_rotate", "batch_process",
-    "video_join", "video_crop", "video_resize", "video_frames", "watch_folder"
+    "video_join", "video_crop", "video_resize", "video_frames", "watch_folder",
+    "audio_cut_join"
 )
 
 /** A file (or files, or text) handed to the app: dropped on the window or opened with Apparat. */
@@ -162,7 +163,8 @@ class AppController {
             types.all { it.startsWith("image/") } -> { payload = SharedPayload(uris = uris, mimeType = "image/*"); navigate("images_to_pdf") }
             types.all { it == "application/pdf" } -> { payload = SharedPayload(uris = uris, mimeType = "application/pdf"); navigate("pdf_merge") }
             types.all { it.startsWith("video/") } -> { payload = SharedPayload(uris = uris, mimeType = "video/*"); navigate("video_join") }
-            else -> Toast.makeText(Context.app, "Drop several photos (to make a PDF), PDFs (to merge them) or videos (to join them).", Toast.LENGTH_LONG).show()
+            types.all { it.startsWith("audio/") } -> { payload = SharedPayload(uris = uris, mimeType = "audio/*"); navigate("audio_cut_join") }
+            else -> Toast.makeText(Context.app, "Drop several photos (to make a PDF), PDFs (to merge them), videos or audio files (to join them).", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -345,6 +347,15 @@ private fun Destination(route: String, controller: AppController, appSettings: A
             }
             ConsumeSharedPayloadEffect(list.firstOrNull())
             com.omniforge.apparat.desktop.feature.VideoJoinScreen(initialUris = list, onBack = back)
+        }
+        "audio_cut_join" -> {
+            val list = remember(payload) {
+                payload?.uris?.takeIf { incomingMimeType == "audio/*" }.orEmpty().ifEmpty {
+                    listOfNotNull(incomingUri?.takeIf { incomingMimeType?.startsWith("audio/") == true || incomingMimeType?.startsWith("video/") == true })
+                }
+            }
+            ConsumeSharedPayloadEffect(list.firstOrNull())
+            com.omniforge.apparat.desktop.feature.AudioCutJoinScreen(initialUris = list, onBack = back)
         }
         "watch_folder" -> com.omniforge.apparat.desktop.feature.WatchFolderScreen(onBack = back)
         else -> HomeScreen(

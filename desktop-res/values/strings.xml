@@ -15,6 +15,9 @@
     <string name="desktop_tool_audio_convert_short">Audio Convert</string>
     <string name="desktop_tool_audio_convert">Audio Converter</string>
     <string name="desktop_tool_audio_convert_desc">Convert audio (or a video\'s sound) to MP3, M4A, Opus, FLAC or WAV, with optional volume levelling.</string>
+    <string name="desktop_tool_audio_cut_join_short">Audio Cut</string>
+    <string name="desktop_tool_audio_cut_join">Audio Cut &amp; Join</string>
+    <string name="desktop_tool_audio_cut_join_desc">Trim audio, join several files into one, or split a file into parts at set times or at its silences.</string>
 
     <string name="desktop_tool_video_rotate_short">Rotate Video</string>
     <string name="desktop_tool_video_rotate">Rotate, Flip &amp; Speed</string>
