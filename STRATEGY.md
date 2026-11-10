@@ -57,9 +57,10 @@ Other traps:
 - **Windows**: the .msi/.exe, `apparat-cli.exe`, D3D12/Media Foundation encoding and the
   `%LOCALAPPDATA%` paths have never been built or run. Run **Desktop Release** once by hand,
   then try the installer on a Windows machine.
-- **GPU video on real hardware**: CI has no GPU, so only the fallback to the CPU is tested.
-  `apparat --self-test` on a machine with an AMD/Intel/NVIDIA GPU is the real test (`vainfo`
-  first if VA-API fails).
+- **GPU video beyond one AMD card**: VA-API passed `apparat --self-test` on an AMD Radeon
+  (Pop!_OS, H.264 and HEVC on the full GPU path; that card has no AV1 encoder). Intel VA-API,
+  NVENC and QSV have only been tested by CI's fallback to the CPU (`vainfo` first if VA-API
+  fails).
 - **The newer desktop screens** (page tools, video join/crop/frames/resolution, watch folder)
   have engine tests and a screenshot each, but no end-to-end click-through test; the only UI test
   for them is the home listing.
