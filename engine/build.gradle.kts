@@ -61,7 +61,8 @@ tasks.test {
 
 // Pure-logic files used unchanged from the Android app (single source of truth). They are copied
 // into build/ at compile time; edit them in app/src/main/java, not in the copy.
-val androidSources = rootProject.file("../app/src/main/java")
+val androidRoot = rootProject.file(providers.gradleProperty("androidRoot").get())
+val androidSources = androidRoot.resolve("app/src/main/java")
 val overridesDir = rootProject.file("android-overrides")
 val engineSourceFiles = listOf(
     "com/omniforge/apparat/engine/common/UtilityEngine.kt",
@@ -71,7 +72,7 @@ val engineSourceFiles = listOf(
     "com/omniforge/apparat/core/jobs/ExclusiveRunner.kt"
 )
 val syncAndroidEngineSources = tasks.register<Sync>("syncAndroidEngineSources") {
-    // A file in desktop/android-overrides/ replaces its Android original (desktop-only patch).
+    // A file in android-overrides/ replaces its Android original (desktop-only patch).
     from(androidSources) {
         include(engineSourceFiles)
         exclude(engineSourceFiles.filter { overridesDir.resolve(it).isFile })
@@ -84,7 +85,7 @@ sourceSets.main {
 }
 
 // The Android app's JVM unit tests for engines and utilities run against the desktop versions too.
-val androidTests = rootProject.file("../app/src/test/java")
+val androidTests = androidRoot.resolve("app/src/test/java")
 val syncAndroidEngineTests = tasks.register<Sync>("syncAndroidEngineTests") {
     from(androidTests) {
         include("com/omniforge/apparat/engine/**", "com/omniforge/apparat/core/util/**", "com/omniforge/apparat/core/jobs/**")

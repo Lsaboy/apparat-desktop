@@ -16,16 +16,18 @@ val appVersion = "1.5.0"
 
 // ---------------------------------------------------------------------------------------------
 // Shared UI: the Android app's screens, theme and components compile here unchanged. They are
-// copied into build/ at compile time, so always edit them under app/src/main/java.
+// copied from the Android submodule into build/ at compile time, so edit them in the Android repo.
 // Desktop replacements for the few Android-only files live in src/main/kotlin.
 //
-// Two desktop-side adjustments are made to the copies, never to the Android files:
-//  - desktop/android-overrides/<path> replaces the Android file at <path> (a desktop-only patch;
-//    see desktop/android-overrides/README.md and the checkAndroidOverrides task);
-//  - ToolModels.kt's ALL_TOOLS is renamed ANDROID_TOOLS, so the desktop can define
-//    ALL_TOOLS = ANDROID_TOOLS + desktop-only tools (core/model/DesktopTools.kt).
+// Two kinds of desktop-side adjustment are made to the copies, never to the Android files:
+//  - android-overrides/<path> replaces the Android file at <path> (see
+//    android-overrides/README.md and the checkAndroidOverrides task);
+//  - sourcePatches below: small anchored edits, e.g. renaming ToolModels.kt's ALL_TOOLS to
+//    ANDROID_TOOLS so the desktop can define ALL_TOOLS = ANDROID_TOOLS + desktop-only tools
+//    (core/model/DesktopTools.kt), and hooking up the keyboard shortcuts.
 // ---------------------------------------------------------------------------------------------
-val androidSources = rootProject.file("../app/src/main/java")
+val androidRoot = rootProject.file(providers.gradleProperty("androidRoot").get())
+val androidSources = androidRoot.resolve("app/src/main/java")
 val overridesDir = rootProject.file("android-overrides")
 val uiSourcePatterns = listOf(
     "com/omniforge/apparat/feature/**",
@@ -39,25 +41,50 @@ val overriddenPaths: List<String> = overridesDir.walkTopDown()
     .map { it.relativeTo(overridesDir).invariantSeparatorsPath }
     .toList()
 
+// (file, pattern, replacement). Each pattern must match exactly once, so when the Android code
+// moves on the build stops here instead of silently losing the desktop behaviour.
+val sourcePatches: List<Triple<String, Regex, String>> = listOf(
+    Triple(
+        "com/omniforge/apparat/core/model/ToolModels.kt",
+        Regex.fromLiteral("val ALL_TOOLS = listOf("),
+        "val ANDROID_TOOLS = listOf("
+    ),
+    // Ctrl+F focuses Home's search box (core/ui/KeyboardShortcuts.kt).
+    Triple(
+        "com/omniforge/apparat/feature/home/HomeScreen.kt",
+        Regex.fromLiteral("import androidx.compose.foundation.text.BasicTextField\n"),
+        "import com.omniforge.apparat.core.ui.FindableTextField as BasicTextField\n"
+    ),
+    // Ctrl+O opens the first file picker on screen.
+    Triple(
+        "com/omniforge/apparat/core/ui/CommonComponents.kt",
+        Regex("""fun FileSelectionCard\((?s:.*?)\)\s*\{\n"""),
+        "\$0    ShortcutHandler(KeyboardShortcuts.Action.OPEN, handler = onClick)\n"
+    )
+)
+
 val syncAndroidUiSources = tasks.register<Sync>("syncAndroidUiSources") {
     from(androidSources) {
         include(uiSourcePatterns)
         exclude(overriddenPaths)
-        filesMatching("com/omniforge/apparat/core/model/ToolModels.kt") {
-            filter { line -> line.replace("val ALL_TOOLS = listOf(", "val ANDROID_TOOLS = listOf(") }
-        }
     }
     from(overridesDir) { include(uiSourcePatterns) }
     into(layout.buildDirectory.dir("generated/androidShared"))
+    inputs.property("sourcePatches", sourcePatches.map { (path, pattern, replacement) -> "$path|$pattern|$replacement" })
     doLast {
-        val models = destinationDir.resolve("com/omniforge/apparat/core/model/ToolModels.kt")
-        check(models.readText().contains("val ANDROID_TOOLS = listOf(")) {
-            "ToolModels.kt no longer declares 'val ALL_TOOLS = listOf(': update the rename in desktop/app/build.gradle.kts"
+        for ((path, pattern, replacement) in sourcePatches) {
+            val file = destinationDir.resolve(path)
+            val text = file.readText()
+            val matches = pattern.findAll(text).count()
+            check(matches == 1) {
+                "$path: desktop patch '$pattern' matched $matches times (expected 1). Update sourcePatches in app/build.gradle.kts"
+            }
+            file.writeText(pattern.replace(text, replacement))
         }
     }
 }
 
-val androidTests = rootProject.file("../app/src/test/java")
+val androidTests = androidRoot.resolve("app/src/test/java")
 val syncAndroidUiTests = tasks.register<Sync>("syncAndroidUiTests") {
     from(androidTests) {
         include(

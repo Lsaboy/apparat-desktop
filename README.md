@@ -1,6 +1,6 @@
 # Apparat for Linux and Windows
 
-> How this fits with the Android app (branching, keeping them in sync, desktop-only features):
+> How this fits with the Android app (following new Android versions, desktop-only features):
 > see [STRATEGY.md](STRATEGY.md). The Android app comes first; nothing here changes its build.
 
 The desktop app has the same 21 tools, screens and Braun look as the Android app. Its screens
@@ -25,37 +25,44 @@ touch or replace a Java you already have, and an installed Java isn't needed or 
 
 ## Build
 
-Requires JDK 17 or newer. From the repository root:
+Requires JDK 21. The Android app is a git submodule, so clone with it:
 
 ```bash
-./gradlew -p desktop run                 # start the app
-./gradlew -p desktop test                # engine + shared tests
-./gradlew -p desktop packageDeb          # Linux:   desktop/app/build/compose/binaries/main/deb/
-./gradlew -p desktop packageMsi packageExe   # Windows: .../main/msi/ and .../main/exe/
-desktop/packaging/flatpak/build-flatpak.sh   # Linux:   desktop/build/Apparat.flatpak
+git clone --recurse-submodules https://github.com/Lsaboy/apparat-desktop.git
+# or, in an existing clone: git submodule update --init
+```
+
+Then, from the repository root:
+
+```bash
+./gradlew run                    # start the app
+./gradlew test                   # engine + shared tests
+./gradlew packageDeb             # Linux:   app/build/compose/binaries/main/deb/
+./gradlew packageMsi packageExe  # Windows: .../main/msi/ and .../main/exe/
+packaging/flatpak/build-flatpak.sh   # Linux:   build/Apparat.flatpak
 ```
 
 Installers are built on the system they're for (a .deb on Linux, .msi/.exe on Windows). The
 **Desktop Release** GitHub workflow builds all of them on version tags (`v*`) or when run by hand.
 The Windows installers use WiX, which the Compose Gradle plugin downloads by itself.
 
-The desktop build is separate from the Android build: `./gradlew` on its own still builds only
-the Android app, so Android Studio and the Play Store workflow are unaffected.
+The Android repo has no desktop files at all, so Android Studio and the Play Store build are
+unaffected. `android/` is pinned to one Android commit; see STRATEGY.md for moving it.
 
 ## Tests
 
-`./gradlew -p desktop test` runs:
+`./gradlew test` runs:
 
-- **Engine tests** (`desktop/engine/src/test`): every PDF, image and video function against real
+- **Engine tests** (`engine/src/test`): every PDF, image and video function against real
   files made on the fly (password PDFs, rotated phone videos, WEBM, EXIF-tagged JPEGs…), plus the
   Android app's own engine/utility unit tests, run against the desktop versions.
-- **End-to-end UI tests** (`desktop/app/src/test/.../EndToEndUiTest.kt`): open the real screens,
+- **End-to-end UI tests** (`app/src/test/.../EndToEndUiTest.kt`): open the real screens,
   feed a file in, click the tool's button, wait for the job and save the result
   (Compress PDF, Video Shrinker, Shrink Photo, JSON, QR, drop two PDFs → Merge).
 - The Android app's screen-logic tests (split ranges, output names, search, theme contrast).
 
-`./gradlew -p desktop :app:screenshots` renders every screen offscreen into
-`desktop/app/build/screenshots/`.
+`./gradlew :app:screenshots` renders every screen offscreen into
+`app/build/screenshots/`.
 
 The **Desktop CI** workflow runs all of that on Linux, builds and installs the .deb and the
 .flatpak, starts both under a virtual display, and pushes the screenshots to the `ci-screenshots`
@@ -64,7 +71,9 @@ and `ci-flatpak` branches (throwaway branches, safe to delete; they are force-pu
 ## How it's put together
 
 ```
-desktop/
+.
+├── android/     the Android app (git submodule, read-only from here)
+├── android-overrides/  desktop replacements for whole Android files (see its README)
 ├── engine/      pure JVM, no UI (builds and tests on its own)
 │   ├── android/…            small desktop versions of the Android APIs the shared code calls
 │   │                        (Uri = a file, Context, Bitmap, Toast, SharedPreferences, ClipboardManager,
@@ -82,8 +91,8 @@ desktop/
 ```
 
 **Shared code, edited once.** These Android files are compiled into the desktop app unchanged
-(the build copies them into `build/generated/androidShared`; edit the originals under
-`app/src/main/java`):
+(the build copies them from `android/app/src/main/java` into `build/generated/androidShared`;
+edit the originals in the Android repo):
 
 - every screen in `feature/**`, plus `core/ui/**`, `core/theme/**`, `core/model/**` and `core/jobs/ToolJobs.kt`
 - `engine/common/UtilityEngine.kt`, `JsonFormatter.kt`, `engine/video/GifEncoder.kt`,
@@ -94,13 +103,13 @@ The Android unit tests for those files also run in the desktop build.
 Files with a desktop version (same functions, different insides) are the engines (`PdfEngine`,
 `ImageEngine`, `BitmapDecoder`, `VideoEngine`, `VideoCodecs`, `Subtitles`), `FileUtils`,
 `OutputSaver`, `AppSettings`, `CodecSupport`, `ToolJobService` and `MainActivity`
-(`desktop/app/.../desktop/ApparatDesktopApp.kt`). When you change one of these on Android in a
+(`app/.../desktop/ApparatDesktopApp.kt`). When you change one of these on Android in a
 way the screens see (a new parameter, a new function), make the same change in the desktop version;
 the desktop build fails to compile until you do, so nothing slips through.
 
 If a new screen uses an Android API that has no desktop version yet, the desktop build fails
-with "Unresolved reference". Add a small stand-in under `desktop/engine/src/main/kotlin/android/…`
-(or `desktop/app/src/main/kotlin/androidx/…` for UI APIs).
+with "Unresolved reference". Add a small stand-in under `engine/src/main/kotlin/android/…`
+(or `app/src/main/kotlin/androidx/…` for UI APIs).
 
 ## Desktop-only tools
 

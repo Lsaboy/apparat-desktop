@@ -10,7 +10,7 @@ val checkAndroidOverrides = tasks.register("checkAndroidOverrides") {
     group = "verification"
     val lock = file("android-overrides/overrides.lock")
     val overrides = file("android-overrides")
-    val android = file("../app/src/main/java")
+    val android = file(providers.gradleProperty("androidRoot").get()).resolve("app/src/main/java")
     val strict = providers.gradleProperty("strictOverrides").map { it.toBoolean() }.orElse(false)
     inputs.files(fileTree(overrides), fileTree(android) { include("**/*.kt") })
     doLast {

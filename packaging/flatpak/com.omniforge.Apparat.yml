@@ -2,9 +2,9 @@
 # contains its own trimmed Java runtime and FFmpeg, so the Freedesktop runtime is all it needs.
 #
 # Build (from the repository root, on Linux with flatpak-builder installed):
-#   desktop/packaging/flatpak/build-flatpak.sh
-# which runs `./gradlew -p desktop createDistributable` and then flatpak-builder, and writes
-# desktop/build/Apparat.flatpak (install with: flatpak install --user Apparat.flatpak).
+#   packaging/flatpak/build-flatpak.sh
+# which runs `./gradlew createDistributable` and then flatpak-builder, and writes
+# build/Apparat.flatpak (install with: flatpak install --user Apparat.flatpak).
 app-id: com.omniforge.Apparat
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
