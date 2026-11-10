@@ -129,8 +129,8 @@ Done so far:
 payload in a `LaunchedEffect` while Merge PDFs / Photos to PDF are still importing it. Clearing
 it changes `shareToken`, which restarts their `LaunchedEffect(shareToken)` and cancels the
 import halfway. The desktop app had the identical bug and was fixed in its own navigation by
-keeping the payload until the user leaves the screen. A fix is on the Android repo's
-`fix/share-merge-cancel` branch.
+keeping the payload until the user leaves the screen. Fixed on Android master in `13779dc`
+(Merge PDFs adds shared files one batch at a time); the desktop gets it when the pin moves past it.
 
 ## If the desktop app grows
 
