@@ -13,10 +13,11 @@ are the Android app's own Compose code, compiled for desktop with Compose Multip
 | Ubuntu / Debian / Mint / Pop!_OS | `apparat_1.6.0-1_amd64.deb` | `sudo apt install ./apparat_1.6.0-1_amd64.deb` (or double-click). Starts from the app menu as **Apparat**. |
 | Any Linux with Flatpak | `Apparat.flatpak` | `flatpak install --user Apparat.flatpak`, then `flatpak run com.omniforge.Apparat`. Needs the Flathub remote for the Freedesktop runtime. |
 | Windows 10 / 11 | `Apparat-1.6.0.msi` or `Apparat-1.6.0.exe` | One-click installer for the current user (no admin prompt). Adds Start-menu and desktop shortcuts. |
+| Any Linux, from a build | `packaging/install-user.sh` | After `./gradlew createDistributable`: installs for the current user without root (`~/.local/opt/apparat`, `apparat` in `~/.local/bin`, menu entry, "Open with"). Run it again to update; `--uninstall` removes it. |
 
 After installing, `Apparat --self-test` checks that everything works on that computer (FFmpeg,
 video, audio, GIF, image and PDF engines) without opening a window:
-`/opt/apparat/bin/Apparat --self-test`, `flatpak run com.omniforge.Apparat --self-test`, or
+`/opt/apparat/bin/Apparat --self-test` (`apparat --self-test` after `install-user.sh`), `flatpak run com.omniforge.Apparat --self-test`, or
 `"%LOCALAPPDATA%\Apparat\Apparat.exe" --self-test` on Windows (in a terminal).
 
 Nothing else needs to be installed. Every installer carries a private Java runtime (trimmed to
