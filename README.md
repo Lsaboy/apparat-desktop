@@ -1,148 +1,133 @@
 # Apparat for Linux and Windows
 
-> How this fits with the Android app (following new Android versions, desktop-only features):
-> see [STRATEGY.md](STRATEGY.md). The Android app comes first; nothing here changes its build.
+**Apparat** is a fast, privacy-first, completely offline toolbox of **40 PDF, video, audio, photo, and developer utilities** — with zero accounts, zero cloud uploads, zero ads, and zero telemetry.
 
-The desktop app has the same 27 tools, screens and Braun look as the Android app. Its screens
-are the Android app's own Compose code, compiled for desktop with Compose Multiplatform.
+Designed with a Braun / Dieter Rams-inspired precision interface (`Classic Ivory` and `Atelier Charcoal` themes, 6 accent colours, 10 UI languages), Apparat shares its core Compose screens and pure logic with the [Android app](https://github.com/Lsaboy/apparat) while running natively on desktop with Apache PDFBox 3, Skia, zip4j, and a bundled GPU-accelerated FFmpeg.
 
-## Install
+> **Repo relationship:** `android/` is a read-only git submodule pointing to the Android product. For how desktop follows Android releases, see [STRATEGY.md](STRATEGY.md).
 
-| System | File | Notes |
+---
+
+## Install & Download
+
+Prebuilt installers are published on the [**GitHub Releases**](https://github.com/Lsaboy/apparat-desktop/releases) page:
+
+| System | Package | How to install |
 |---|---|---|
-| Ubuntu / Debian / Mint / Pop!_OS | `apparat_1.6.0-1_amd64.deb` | `sudo apt install ./apparat_1.6.0-1_amd64.deb` (or double-click). Starts from the app menu as **Apparat**. |
-| Any Linux with Flatpak | `Apparat.flatpak` | `flatpak install --user Apparat.flatpak`, then `flatpak run com.omniforge.Apparat`. Needs the Flathub remote for the Freedesktop runtime. |
-| Windows 10 / 11 | `Apparat-1.6.0.msi` or `Apparat-1.6.0.exe` | One-click installer for the current user (no admin prompt). Adds Start-menu and desktop shortcuts. |
-| Any Linux, from a build | `packaging/install-user.sh` | After `./gradlew createDistributable`: installs for the current user without root (`~/.local/opt/apparat`, `apparat` in `~/.local/bin`, menu entry, "Open with"). Run it again to update; `--uninstall` removes it. |
+| **Ubuntu / Debian / Mint / Pop!_OS** | `apparat_1.7.0-1_amd64.deb` | `sudo apt install ./apparat_1.7.0-1_amd64.deb` (or double-click). Launches from the app menu as **Apparat**. |
+| **Any Linux (Flatpak)** | `Apparat.flatpak` | `flatpak install --user Apparat.flatpak`, then `flatpak run com.omniforge.Apparat` (uses Flathub Freedesktop runtime). |
+| **Windows 10 / 11** | `Apparat-1.7.0.msi` or `Apparat-1.7.0.exe` | One-click per-user installer (no admin prompt). Adds Start Menu and Desktop shortcuts plus `apparat-cli.exe`. |
+| **Any Linux (from source build)** | `packaging/install-user.sh` | After `./gradlew createDistributable`: installs without root into `~/.local/opt/apparat`, links `apparat` in `~/.local/bin`, adds app menu + icons + right-click **"Send to Apparat"** file-manager entries. Update by re-running; remove with `--uninstall`. |
 
-After installing, `Apparat --self-test` checks that everything works on that computer (FFmpeg,
-video, audio, GIF, image and PDF engines) without opening a window:
-`/opt/apparat/bin/Apparat --self-test` (`apparat --self-test` after `install-user.sh`), `flatpak run com.omniforge.Apparat --self-test`, or
-`"%LOCALAPPDATA%\Apparat\Apparat.exe" --self-test` on Windows (in a terminal).
+Nothing else needs to be installed. Every installer bundles a private trimmed Java runtime and FFmpeg — it does not touch or require a system-wide Java or FFmpeg installation.
 
-Nothing else needs to be installed. Every installer carries a private Java runtime (trimmed to
-the modules the app uses) and FFmpeg. The private runtime is only used by Apparat: it doesn't
-touch or replace a Java you already have, and an installed Java isn't needed or used.
+### Verify your installation (`--self-test`)
 
-## Build
-
-Requires JDK 21. The Android app is a git submodule, so clone with it:
+Run a headless diagnostic check of FFmpeg, GPU/CPU encoders, image decoding/encoding, and PDF processing:
 
 ```bash
-git clone --recurse-submodules https://github.com/Lsaboy/apparat-desktop.git
-# or, in an existing clone: git submodule update --init
+apparat --self-test                                # user install (install-user.sh)
+/opt/apparat/bin/Apparat --self-test               # .deb install
+flatpak run com.omniforge.Apparat --self-test      # Flatpak
 ```
 
-Then, from the repository root:
+On Windows (in Command Prompt or PowerShell):
 
-```bash
-./gradlew run                    # start the app
-./gradlew test                   # engine + shared tests
-./gradlew packageDeb             # Linux:   app/build/compose/binaries/main/deb/
-./gradlew packageMsi packageExe  # Windows: .../main/msi/ and .../main/exe/
-packaging/flatpak/build-flatpak.sh   # Linux:   build/Apparat.flatpak
+```bat
+"%LOCALAPPDATA%\Apparat\apparat-cli.exe" --self-test
 ```
 
-Installers are built on the system they're for (a .deb on Linux, .msi/.exe on Windows). The
-**Desktop Release** GitHub workflow builds all of them on version tags (`v*`) or when run by hand.
-The Windows installers use WiX, which the Compose Gradle plugin downloads by itself.
+---
 
-The Android repo has no desktop files at all, so Android Studio and the Play Store build are
-unaffected. `android/` is pinned to one Android commit; see STRATEGY.md for moving it.
+## Features & All 40 Instruments
 
-## Tests
+Everything runs locally on your machine. Files are never sent anywhere, and original files are never overwritten unless you explicitly enable *Modify Original* in Settings.
 
-`./gradlew test` runs:
+### PDF Tools (9)
 
-- **Engine tests** (`engine/src/test`): every PDF, image and video function against real
-  files made on the fly (password PDFs, rotated phone videos, WEBM, EXIF-tagged JPEGs…), plus the
-  Android app's own engine/utility unit tests, run against the desktop versions.
-- **End-to-end UI tests** (`app/src/test/.../EndToEndUiTest.kt`): open the real screens,
-  feed a file in, click the tool's button, wait for the job and save the result
-  (Compress PDF, Video Shrinker, Shrink Photo, JSON, QR, drop two PDFs → Merge).
-- The Android app's screen-logic tests (split ranges, output names, search, theme contrast).
+| Instrument | What it does |
+|---|---|
+| **Remove PDF Password** | Decrypts a password-protected PDF or strips printing/copying restrictions so you can export an unlocked copy. |
+| **Protect PDF with Password** | Encrypts a PDF with AES-256 and optionally restricts printing or copying text. |
+| **Page Numbers & Watermark** | Adds page numbers (`1`, `1 / 10`, `Page 1 of 10`, 6 positions, Small/Medium/Large size, custom start number, skip cover) and/or diagonal or straight watermarks. |
+| **Sign PDF** | Draw your signature or load a signature image, optionally stamp today's date, and place it on any page (or every page). |
+| **Organize PDF Pages** | Visual page grid to rotate, reorder, or delete pages from a PDF. |
+| **Compress PDF** | Shrinks PDFs by recompressing embedded scans/images — by quality preset or to a **target size in KB/MB**. |
+| **Split PDF** | Splits a PDF by custom page ranges (e.g. `1-3, 4-6`) or fixed page intervals. |
+| **Merge PDFs** | Combines multiple PDFs in the order you choose, including password-protected files. |
+| **PDF to Images** | Renders all pages or a page range to JPEG or PNG at 150 or 300 DPI. |
 
-`./gradlew :app:screenshots` renders every screen offscreen into
-`app/build/screenshots/`.
+### Photo & Image (10)
 
-The **Desktop CI** workflow runs all of that on Linux, builds and installs the .deb and the
-.flatpak, starts both under a virtual display, and pushes the screenshots to the `ci-screenshots`
-and `ci-flatpak` branches (throwaway branches, safe to delete; they are force-pushed on every run).
+| Instrument | What it does |
+|---|---|
+| **Photos to PDF** | Combines multiple photos into a single A4 PDF in your chosen order. |
+| **Shrink Photo** | Reduces a photo under a target KB limit (e.g. `50 KB` for web/exam forms) or by quality and max resolution. |
+| **Batch Photo Shrink** | Shrinks many photos at once, each under the same KB limit. |
+| **Portal Photo Maker** | Crops and resizes photos or signatures to exact pixel dimensions and KB ranges for exam/KYC/passport forms (with built-in presets or custom specs). |
+| **Document Scanner** | Automatically detects page edges (with draggable corner adjustment), perspective-straightens the page, and removes shadows in B&W, Grey, or Colour mode. |
+| **Palette & Color Extractor** | Extracts dominant colours and copyable HEX codes from any photo. |
+| **Convert Image** | Batch-converts photos between JPEG, PNG, and WEBP, with optional EXIF preservation. Opens AVIF and HEIC photos too. |
+| **EXIF Metadata Stripper** | Inspects hidden camera, timestamp, and GPS location tags and strips all metadata before sharing. |
+| **Stitch Images** | Combines screenshots or photos vertically, side-by-side, or in a 2×2 grid with configurable spacing and background — no watermarks. |
+| **Signature Cleaner** | Turns a photo of a handwritten signature on paper into a crisp **transparent PNG** (for signing PDFs) or **white JPEG** (optionally under 20/50/100 KB for portals), with auto-crop and ink colour selection. |
 
-## How it's put together
+### Video & Audio (13 — 6 Core + 7 Desktop-Only)
 
-```
-.
-├── android/     the Android app (git submodule, read-only from here)
-├── android-overrides/  desktop replacements for whole Android files (see its README)
-├── engine/      pure JVM, no UI (builds and tests on its own)
-│   ├── android/…            small desktop versions of the Android APIs the shared code calls
-│   │                        (Uri = a file, Context, Bitmap, Toast, SharedPreferences, ClipboardManager,
-│   │                        PdfRenderer, MediaMetadataRetriever, Base64…)
-│   ├── engine/pdf           PdfEngine on Apache PDFBox 3 (same functions as Android)
-│   ├── engine/image         BitmapDecoder + ImageEngine on Skia; lossless JPEG EXIF handling;
-│   │                        HEIC/AVIF decoded by FFmpeg with their colour profile put back
-│   ├── engine/video         VideoEngine on the bundled FFmpeg (libx264, AAC…)
-│   └── core/util            FileUtils / CodecSupport for desktop
-├── app/         Compose Desktop window
-│   ├── androidx/…, coil3/…  desktop versions of the Android-only UI APIs (file pickers via
-│   │                        rememberLauncherForActivityResult, BackHandler, AsyncImage…)
-│   ├── core/…               AppSettings, OutputSaver, ToolJobService for desktop
-│   └── desktop/             main(), navigation (the desktop MainActivity), dialogs, notifications
-└── packaging/   icons (made from the Android launcher vectors) and the Flatpak manifest
-```
+| Instrument | What it does |
+|---|---|
+| **Video Shrinker** | Compresses videos for Discord, WhatsApp, Email, custom resolution, or a **target size in MB** (H.264, HEVC, or AV1; hardware-accelerated when available). |
+| **Trim & Mute** | Cuts a clip with preview or removes its audio track via fast stream copy. |
+| **Burn Subtitles & Captions** | Hardcodes `.srt` or `.vtt` subtitles into a video with adjustable text size. |
+| **Video to GIF** | Turns a video clip into a smooth animated GIF with configurable FPS, width, start offset, and duration. |
+| **Convert to MP4** | Transcodes MKV, WEBM, MOV, 3GP, and other containers to MP4 (H.264/HEVC/AV1 + AAC). |
+| **Extract Audio from Video** | Extracts audio to M4A (stream-copied when AAC) or uncompressed PCM WAV. |
+| **Audio Converter** *(Desktop)* | Converts audio or video soundtracks to **MP3, M4A, Opus, FLAC, or WAV** with bitrate control and optional loudness levelling. |
+| **Audio Cut & Join** *(Desktop)* | Trims audio, joins multiple tracks (lossless stream copy when codecs match), or splits at set times or silences. |
+| **Rotate, Flip & Speed** *(Desktop)* | Losslessly rotates/mirrors video or changes playback speed (`0.25×–4×`) with pitch preserved. |
+| **Join Videos** *(Desktop)* | Concatenates multiple clips in order (lossless stream copy when formats match). |
+| **Crop Video** *(Desktop)* | Crops video centred to `1:1`, `9:16`, `16:9`, `4:5`, or `4:3`. |
+| **Resolution & Frame Rate** *(Desktop)* | Scales video (`4K` down to `360p`) or changes frame rate (`60`/`30`/`24` fps). |
+| **Frames & Contact Sheet** *(Desktop)* | Extracts evenly spaced still frames as JPG/PNG or builds a single thumbnail contact-sheet image. |
 
-**Shared code, edited once.** These Android files are compiled into the desktop app unchanged
-(the build copies them from `android/app/src/main/java` into `build/generated/androidShared`;
-edit the originals in the Android repo):
+### Quick Utilities & Desktop Automation (8 — 6 Core + 2 Desktop-Only)
 
-- every screen in `feature/**`, plus `core/ui/**`, `core/theme/**`, `core/model/**` and `core/jobs/ToolJobs.kt`
-- `engine/common/UtilityEngine.kt`, `JsonFormatter.kt`, `engine/video/GifEncoder.kt`,
-  `engine/image/TargetKbSearchEngine.kt`, `core/jobs/ExclusiveRunner.kt`
+| Instrument | What it does |
+|---|---|
+| **QR Code Studio** | Generates high-resolution QR codes for Wi-Fi, URLs, UPI payments, and plain text. |
+| **Checksum & Hash Verifier** | Computes MD5, SHA-1, SHA-256, and SHA-512 for any file or text and verifies against an expected digest. |
+| **JSON Formatter & Validator** | Prettifies, minifies, and syntax-validates JSON locally. |
+| **Base64 Studio** | Encodes/decodes standard or URL-safe Base64; decoded images and PDFs can be saved directly as files. |
+| **Redact & Censor** | Permanently paints blackout, mosaic, or whiteout boxes over sensitive regions in images or PDFs (redacted PDF pages are flattened into images so hidden text cannot be copied, and PDF metadata is stripped). |
+| **ZIP Archive Studio** | Creates `.zip` archives (with optional **AES-256** password encryption) or inspects and extracts existing `.zip` archives offline. |
+| **Batch Processor** *(Desktop)* | Runs one operation (compress PDF, shrink/convert/strip photos, shrink/convert video, convert audio) over many files straight into an output folder. Dropping a folder onto the window opens Batch Processor. |
+| **Watch Folder** *(Desktop)* | Watches a chosen folder and automatically runs a batch operation on every new PDF, photo, video, or audio file dropped into it. |
 
-The Android unit tests for those files also run in the desktop build.
+---
 
-Files with a desktop version (same functions, different insides) are the engines (`PdfEngine`,
-`ImageEngine`, `BitmapDecoder`, `VideoEngine`, `VideoCodecs`, `Subtitles`), `FileUtils`,
-`OutputSaver`, `AppSettings`, `CodecSupport`, `ToolJobService` and `MainActivity`
-(`app/.../desktop/ApparatDesktopApp.kt`). When you change one of these on Android in a
-way the screens see (a new parameter, a new function), make the same change in the desktop version;
-the desktop build fails to compile until you do, so nothing slips through.
+## Desktop Workflows, CLI & Shortcuts
 
-If a new screen uses an Android API that has no desktop version yet, the desktop build fails
-with "Unresolved reference". Add a small stand-in under `engine/src/main/kotlin/android/…`
-(or `app/src/main/kotlin/androidx/…` for UI APIs).
+- **Drag & drop:** Drop a single file onto the window to pick a compatible tool, drop multiple photos/PDFs/videos/audio files to jump straight into *Photos to PDF*, *Merge PDFs*, *Join Videos*, or *Audio Cut & Join*, or drop a folder to open *Batch Processor*.
+- **Command line (`--batch`):**
+  ```bash
+  apparat --batch compress-pdf ~/Scans
+  apparat --help
+  ```
+  On Windows, use `apparat-cli.exe` next to `Apparat.exe` (`Apparat.exe` is a GUI binary and does not attach a console).
+- **Right-click "Send to Apparat":**
+  - On Linux, `packaging/install-user.sh` automatically registers context actions in **Nautilus**, **Nemo**, **Dolphin**, and **COSMIC Files** (`packaging/file-manager/actions`). *(COSMIC Files keeps all user context actions in one config file, so the installer leaves it untouched if custom actions already exist.)*
+  - On Windows, run `%LOCALAPPDATA%\Apparat\sendto\install-sendto.cmd` once to add the same actions to Explorer's **Send to** menu.
+- **Keyboard shortcuts:**
+  - `Ctrl+O`: Open file picker
+  - `Ctrl+S` / `Ctrl+Shift+S`: Save / Save as…
+  - `Ctrl+F`: Focus search bar on Home
+  - `Esc` or `Alt+Left`: Back
 
-## Desktop-only tools
+---
 
-Desktop-only tools: **Batch Processor** (one operation on many files, into a folder; drop a
-folder on the window to start one), **Watch Folder** (files saved into a folder get a batch
-operation automatically), **Audio Converter** (MP3/M4A/Opus/FLAC/WAV, bitrate, loudness
-levelling), **Audio Cut & Join** (trim, join several files, split at set times or at silences,
-keeping the source codec where it can), **Rotate, Flip & Speed**, **Join Videos**, **Crop Video**, **Resolution & Frame
-Rate** and **Frames & Contact Sheet**.
-Batches also run from a terminal: `apparat --batch compress-pdf ~/Scans` (see `apparat --help`).
-On Windows use `apparat-cli.exe`, installed next to `Apparat.exe` (per-user installs go to
-`%LOCALAPPDATA%\Apparat`); `Apparat.exe` is a GUI program and prints nothing. They are listed in
-`app/src/main/kotlin/com/omniforge/apparat/core/model/DesktopTools.kt`; see STRATEGY.md for how
-to add more.
+## Hardware Video Acceleration
 
-Right-click "Send to Apparat": `install-user.sh` adds entries to the file managers it finds
-(Nautilus and Nemo scripts, a Dolphin service menu, COSMIC Files context actions) that run a
-batch job on the selected files and show the result in a notification. COSMIC keeps all its
-context actions in one file, so the installer leaves that file alone if it holds actions of your
-own. On Windows, run `%LOCALAPPDATA%\Apparat\sendto\install-sendto.cmd` once to add the same
-entries to Explorer's **Send to** menu. The list of actions is
-`packaging/file-manager/actions`.
-
-Shortcuts: Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save as, Ctrl+F search tools, Esc or Alt+Left
-back.
-
-## Hardware video
-
-Video tools (shrink, convert, subtitles, strip, trim re-encode, rotate/flip/speed) use the
-graphics card when they can. Settings → **Hardware video encoding** shows what was found and turns
-it off. `Apparat --self-test` prints the same report and which path the test encode used.
+Video tools (`Video Shrinker`, `Convert to MP4`, `Burn Subtitles`, `Rotate/Flip/Speed`, `Crop`, `Resolution & Frame Rate`, and re-encoding trims) automatically use your GPU when supported (configurable in **Settings → Hardware video encoding**):
 
 | System | GPU | API |
 |---|---|---|
@@ -150,64 +135,77 @@ it off. `Apparat --self-test` prints the same report and which path the test enc
 | Linux | NVIDIA | NVENC (+ CUDA decode) |
 | Windows | NVIDIA | NVENC |
 | Windows | Intel | Quick Sync (QSV) |
-| Windows | AMD | D3D12 video encode, then Media Foundation. The bundled FFmpeg has no AMF |
+| Windows | AMD | D3D12 video encode, then Media Foundation |
 
-Each encode tries, in order: everything on the GPU (decode, scale, encode; only when the sole
-filter is a resize) → GPU decode + GPU encode → CPU decode + GPU encode → CPU in the chosen codec →
-CPU H.264. A failed step is remembered for the session, and two failed GPU encodes in a row turn
-the GPU off for that codec until restart. A broken driver costs one retry, not a failed job.
-No question is asked: a short message says the CPU took over (once per kind of failure per
-session), and Settings → Hardware video shows how often it happened.
+Each encode tries full GPU pipeline → GPU decode + GPU encode → CPU decode + GPU encode → CPU in the selected codec → CPU H.264. Any broken driver step triggers an automatic CPU fallback and displays a short notice rather than failing the job.
 
-Known pitfalls and what the app does about them:
+**Linux GPU notes:**
+- **VA-API drivers:** AMD/Intel require `mesa-va-drivers` (on Fedora, `mesa-va-drivers-freeworld` from RPM Fusion for H.264/HEVC) and `intel-media-va-driver` for Intel.
+- **Permissions:** `/dev/dri/renderD*` must be readable (your user in the `render` or `video` group).
+- **Multi-GPU overrides:** Set `APPARAT_VAAPI_DEVICE=/dev/dri/renderD129` to force a specific render node, or `APPARAT_HWACCEL=off|vaapi|nvenc|qsv|d3d12va|mf` to restrict the backend.
+- **NVIDIA on Linux:** Requires driver 570+ for NVENC.
+- **Flatpak:** Includes `--device=dri` so GPU acceleration works inside the sandbox.
 
-- **Missing VA-API driver (Linux, AMD/Intel).** Needs `mesa-va-drivers` (Pop!_OS/Ubuntu: usually
-  installed; Fedora: `mesa-va-drivers-freeworld` from RPM Fusion, the stock one has H.264/HEVC
-  encoding removed). Intel also needs `intel-media-va-driver`. Check with `vainfo`. The report
-  says which package is missing.
-- **Permissions.** `/dev/dri/renderD*` must be readable: the user must be in the `render` (some
-  distros: `video`) group. The report names the group.
-- **Old bundled libva.** The FFmpeg build ships libva 2.14, too old for current Mesa. The app
-  loads the system libva first; nothing to do.
-- **Several GPUs** (laptop iGPU + dGPU): each render node is probed and the one that encodes wins.
-  `APPARAT_VAAPI_DEVICE=/dev/dri/renderD129` forces one.
-- **NVIDIA on Linux:** `nvidia-vaapi-driver` only decodes, so NVIDIA cards use NVENC directly.
-  NVENC in this FFmpeg needs driver 570 or newer.
-- **AV1 encoding** needs a recent GPU (AMD RX 7000 / RDNA3+, Intel Arc, NVIDIA RTX 40+). Older
-  cards fall back to SVT-AV1 on the CPU.
-- **Size limits.** H.264 hardware encoders stop at 4096 px; above that (and below 128 px) the
-  CPU is used.
-- **10-bit / HDR sources** are converted to 8-bit without tone mapping, on GPU and CPU alike.
-  Colours of HDR clips may look flat.
-- **Quality.** GPU encoders get a bitrate (never above the source's); at the same size they look
-  slightly worse than x264. Turn the setting off for best quality per MB.
-- **Rotated phone videos** on the full-GPU path: the rotation flag is restored by a stream-copy
-  remux, so they play upright.
-- **Flatpak** has `--device=dri`; GPU access works there too.
-- `APPARAT_HWACCEL=off` disables it; `=vaapi|nvenc|qsv|d3d12va|mf` allows only that API.
-- CI machines have no GPU, so CI only tests the fallback (a fake VA-API device must end in a
-  correct CPU encode). The GPU paths themselves are tested by running `--self-test` on the
-  actual computer.
+---
 
-## Desktop differences
+## Desktop vs. Android Differences
 
-| Android | Desktop |
-|---|---|
-| System file picker, share sheet, "Open with" | Native open/save dialogs; drag files onto the window; "Open with Apparat" in the file manager (.deb/Flatpak register PDF, image and video types) |
-| Share button | Shows the file selected in the file manager |
-| Saves to Downloads/Apparat (MediaStore) | Saves to `~/Downloads/Apparat` (`%USERPROFILE%\Downloads\Apparat` on Windows), or the folder picked in Settings |
-| Media3 hardware encoding | FFmpeg: GPU encoding where it works (see "Hardware video"), otherwise x264/x265/SVT-AV1 |
-| Trim & Mute re-encodes the frames before the first keyframe | Stream copy; the MP4 edit list starts playback exactly at the chosen time |
-| HEIC output | Not offered (HEIC and AVIF photos can still be opened and converted to JPG, PNG or WEBP) |
-| Back gesture | Esc, Alt+Left, or the back arrow |
-| Launcher icon variant | Changes the window/taskbar icon |
-| Background service + notification | Jobs run while the window is open; a desktop notification says when a tool you left has finished. Closing the window during a job asks first |
+| Area | Android | Desktop |
+|---|---|---|
+| **File I/O & Sharing** | System picker, Share sheet, MediaStore (`Downloads/Apparat`) | Native dialogs, window drag-and-drop, right-click *Send to Apparat*, saves to `~/Downloads/Apparat` (`%USERPROFILE%\Downloads\Apparat`) or chosen folder |
+| **Share button** | Android Share sheet | Reveals the output file in your file manager |
+| **Video engine** | Media3 Transformer | Bundled FFmpeg (GPU VA-API/NVENC/QSV/D3D12/MF + x264/x265/SVT-AV1) |
+| **HEIC output** | Supported on capable devices | Not offered (HEIC & AVIF inputs are still decoded and converted to JPG/PNG/WEBP) |
+| **Background tasks** | Foreground Service + Android notifications | Runs while window is open; desktop notification on completion if you leave the tool screen |
 
-Settings and cache live in `~/.config/apparat` and `~/.cache/apparat` on Linux (inside
-`~/.var/app/com.omniforge.Apparat/` for the Flatpak) and `%APPDATA%\Apparat` /
-`%LOCALAPPDATA%\Apparat` on Windows.
+Settings and cache live in `~/.config/apparat` and `~/.cache/apparat` on Linux (`~/.var/app/com.omniforge.Apparat/` for Flatpak) and `%APPDATA%\Apparat` / `%LOCALAPPDATA%\Apparat` on Windows.
 
-## Licence note
+---
 
-The bundled FFmpeg is the GPL build (it includes libx264). Distributing it means the app's
-installers are subject to the GPL's terms; see https://ffmpeg.org/legal.html.
+## Building from Source & Testing
+
+Requires **JDK 21**. Because the Android app is a git submodule, clone recursively:
+
+```bash
+git clone --recurse-submodules https://github.com/Lsaboy/apparat-desktop.git
+# Or inside an existing clone:
+git submodule update --init --recursive
+```
+
+Common Gradle commands from the repository root:
+
+```bash
+./gradlew run                          # launch the desktop app directly
+./gradlew test                         # run :engine:test + :app:test (unit + Compose E2E tests)
+./gradlew createDistributable          # build standalone app image (for packaging/install-user.sh)
+./gradlew packageDeb                   # Linux .deb  -> app/build/compose/binaries/main/deb/
+./gradlew packageMsi packageExe        # Windows .msi/.exe -> app/build/compose/binaries/main/{msi,exe}/
+packaging/flatpak/build-flatpak.sh     # Linux Flatpak -> build/Apparat.flatpak
+./gradlew :app:screenshots             # render all screens offscreen -> app/build/screenshots/
+```
+
+---
+
+## Architecture
+
+```text
+.
+├── android/                  # Android app (git submodule, read-only from here)
+├── android-overrides/        # Desktop whole-file replacements (see android-overrides/README.md)
+├── engine/                   # Pure JVM engines + Android API stand-ins (no Compose UI)
+│   ├── android/…             # Stand-ins: Uri, Context, Bitmap, Canvas, PdfRenderer, Toast, etc.
+│   ├── engine/pdf/           # PdfEngine on Apache PDFBox 3
+│   ├── engine/image/         # BitmapDecoder, ImageEngine, ImageStitcher (Skia + FFmpeg HEIC/AVIF)
+│   ├── engine/common/        # RedactEngine (PDFBox 3 + Skia), ZipEngine (shared from Android)
+│   ├── engine/video/         # VideoEngine on bundled FFmpeg
+│   └── desktop/engine/       # BatchRunner, FolderWatcher, Audio/Video desktop engines
+├── app/                      # Compose Desktop application window, CLI, and E2E UI tests
+├── desktop-res/              # Desktop-only strings (merged with Android strings into one R class)
+└── packaging/                # Icons, install-user.sh, file-manager actions, Flatpak manifest
+```
+
+---
+
+## Licence Note
+
+The bundled FFmpeg executable is a GPL build (including `libx264`). Distributing the compiled installers is subject to the terms of the GNU General Public License; see [ffmpeg.org/legal.html](https://ffmpeg.org/legal.html).
