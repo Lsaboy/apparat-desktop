@@ -20,6 +20,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Desktop libraries (bundled FFmpeg links PulseAudio/ALSA/XCB)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0 libasound2t64 libxcb1 libx11-xcb1 libxcb-shm0 > /dev/null
       - name: Test
         run: ./gradlew test
       - name: Build .deb

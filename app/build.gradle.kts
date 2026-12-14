@@ -76,7 +76,7 @@ val syncAndroidUiSources = tasks.register<Sync>("syncAndroidUiSources") {
     doLast {
         for ((path, pattern, replacement) in sourcePatches) {
             val file = destinationDir.resolve(path)
-            val text = file.readText()
+            val text = file.readText().replace("\r\n", "\n")
             val matches = pattern.findAll(text).count()
             check(matches == 1) {
                 "$path: desktop patch '$pattern' matched $matches times (expected 1). Update sourcePatches in app/build.gradle.kts"
