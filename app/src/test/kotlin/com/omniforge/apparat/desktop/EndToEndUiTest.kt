@@ -202,9 +202,9 @@ class EndToEndUiTest {
 
     @Test
     fun desktopToolsAreListedOnHome() = e2e("desktopToolsAreListedOnHome") {
-        assertEquals(36, com.omniforge.apparat.core.model.ALL_TOOLS.size)
+        assertEquals(40, com.omniforge.apparat.core.model.ALL_TOOLS.size)
         open("home")
-        waitForText("36 Instruments")
+        waitForText("40 Instruments")
     }
 
     @Test

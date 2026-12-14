@@ -65,6 +65,7 @@ object FileUtils {
         "m4a" -> "audio/mp4"
         "wav" -> "audio/wav"
         "txt" -> "text/plain"
+        "zip" -> "application/zip"
         else -> MimeTypes.forExtension(file.extension) ?: "application/octet-stream"
     }
 

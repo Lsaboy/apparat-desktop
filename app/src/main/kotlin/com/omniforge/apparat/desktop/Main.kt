@@ -38,7 +38,7 @@ import java.awt.dnd.DropTargetDropEvent
 import java.io.File
 import kotlin.concurrent.thread
 
-const val APP_VERSION = "1.6.0"
+const val APP_VERSION = "1.7.0"
 
 fun main(args: Array<String>) {
     val appStartTime = System.currentTimeMillis()

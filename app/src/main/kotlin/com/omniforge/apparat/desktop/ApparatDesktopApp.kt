@@ -42,9 +42,11 @@ import com.omniforge.apparat.feature.image.DocumentScanScreen
 import com.omniforge.apparat.feature.image.ExifStripperScreen
 import com.omniforge.apparat.feature.image.ImageConvertScreen
 import com.omniforge.apparat.feature.image.ImageBatchShrinkScreen
+import com.omniforge.apparat.feature.image.ImageStitchScreen
 import com.omniforge.apparat.feature.image.PortalPhotoScreen
 import com.omniforge.apparat.feature.image.ImageShrinkScreen
 import com.omniforge.apparat.feature.image.PaletteExtractorScreen
+import com.omniforge.apparat.feature.image.SignatureCleanerScreen
 import com.omniforge.apparat.feature.pdf.ImagesToPdfScreen
 import com.omniforge.apparat.feature.pdf.PdfMergeScreen
 import com.omniforge.apparat.feature.pdf.PdfOrganizeScreen
@@ -61,6 +63,8 @@ import com.omniforge.apparat.feature.utilities.Base64StudioScreen
 import com.omniforge.apparat.feature.utilities.HashVerifierScreen
 import com.omniforge.apparat.feature.utilities.JsonToolScreen
 import com.omniforge.apparat.feature.utilities.QrStudioScreen
+import com.omniforge.apparat.feature.utilities.RedactScreen
+import com.omniforge.apparat.feature.utilities.ZipStudioScreen
 import com.omniforge.apparat.feature.video.AudioExtractScreen
 import com.omniforge.apparat.feature.video.VideoCaptionScreen
 import com.omniforge.apparat.feature.video.VideoConvertScreen
@@ -75,8 +79,8 @@ val TOOL_ROUTES = setOf(
     "pdf_unlock", "pdf_protect", "pdf_stamp", "pdf_sign", "pdf_organize",
     "pdf_shrink", "pdf_split", "pdf_merge", "pdf_to_images", "images_to_pdf",
     "video_shrink", "video_trim", "video_caption", "video_to_gif", "video_convert", "audio_extract",
-    "image_shrink", "image_batch_shrink", "portal_photo", "document_scan", "palette_extractor", "image_convert", "exif_strip",
-    "qr_studio", "hash_verifier", "json_tool", "base64_studio",
+    "image_shrink", "image_batch_shrink", "portal_photo", "document_scan", "palette_extractor", "image_convert", "exif_strip", "image_stitch", "signature_cleaner",
+    "qr_studio", "hash_verifier", "json_tool", "base64_studio", "redact_studio", "zip_studio",
     // Desktop-only tools (core/model/DesktopTools.kt)
     "audio_convert", "video_rotate", "batch_process",
     "video_join", "video_crop", "video_resize", "video_frames", "watch_folder",
@@ -316,6 +320,20 @@ private fun Destination(route: String, controller: AppController, appSettings: A
         "palette_extractor" -> { val u = imageUri(); ConsumeSharedPayloadEffect(u); PaletteExtractorScreen(initialUri = u, onBack = back) }
         "image_convert" -> { val u = imageUri(); ConsumeSharedPayloadEffect(u); ImageConvertScreen(initialUri = u, onNavigateToTool = navigateToToolWithFile, onBack = back) }
         "exif_strip" -> { val u = imageUri(); ConsumeSharedPayloadEffect(u); ExifStripperScreen(initialUri = u, onBack = back) }
+        "image_stitch" -> {
+            val photos = when {
+                payload?.uris?.isNotEmpty() == true && incomingMimeType == "image/*" -> payload.uris
+                incomingUri != null && incomingMimeType?.startsWith("image/") == true -> listOf(incomingUri)
+                else -> emptyList()
+            }
+            ConsumeSharedPayloadEffect(photos.firstOrNull())
+            ImageStitchScreen(initialUris = photos, shareToken = payload?.token ?: 0L, onNavigateToTool = navigateToToolWithFile, onBack = back)
+        }
+        "signature_cleaner" -> {
+            val u = imageUri()
+            ConsumeSharedPayloadEffect(u)
+            SignatureCleanerScreen(initialUri = u, onNavigateToTool = navigateToToolWithFile, onBack = back)
+        }
 
         "qr_studio" -> { ConsumeSharedTextEffect(incomingText); QrStudioScreen(initialText = incomingText, onBack = back) }
         "hash_verifier" -> {
@@ -325,6 +343,17 @@ private fun Destination(route: String, controller: AppController, appSettings: A
         }
         "json_tool" -> { ConsumeSharedTextEffect(incomingText); JsonToolScreen(initialText = incomingText, onBack = back) }
         "base64_studio" -> { ConsumeSharedTextEffect(incomingText); Base64StudioScreen(initialText = incomingText, onBack = back) }
+        "redact_studio" -> {
+            val candidate = incomingUri ?: payload?.uris?.firstOrNull()
+            val u = candidate?.takeIf { incomingMimeType?.startsWith("image/") == true || incomingMimeType == "application/pdf" }
+            ConsumeSharedPayloadEffect(u)
+            RedactScreen(initialUri = u, onBack = back)
+        }
+        "zip_studio" -> {
+            val u = incomingUri ?: payload?.uris?.firstOrNull()
+            ConsumeSharedPayloadEffect(u)
+            ZipStudioScreen(initialUri = u, onBack = back)
+        }
 
         // Desktop-only tools
         "audio_convert" -> {

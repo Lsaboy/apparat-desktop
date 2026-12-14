@@ -33,6 +33,8 @@ dependencies {
     api("org.apache.pdfbox:pdfbox:3.0.8")
     // QR codes
     api("com.google.zxing:core:3.5.4")
+    // Offline ZIP & AES-256 archives
+    api("net.lingala.zip4j:zip4j:2.11.5")
     // EXIF/GPS reading for every image format (JPEG, PNG, WEBP, HEIC...)
     implementation("com.drewnoakes:metadata-extractor:2.22.0")
     // Image decode/encode/resize (JPEG, PNG, WEBP) through Skia, which Compose Desktop ships anyway
@@ -67,7 +69,9 @@ val overridesDir = rootProject.file("android-overrides")
 val engineSourceFiles = listOf(
     "com/omniforge/apparat/engine/common/UtilityEngine.kt",
     "com/omniforge/apparat/engine/common/JsonFormatter.kt",
+    "com/omniforge/apparat/engine/common/ZipEngine.kt",
     "com/omniforge/apparat/engine/video/GifEncoder.kt",
+    "com/omniforge/apparat/engine/image/SignatureCleaner.kt",
     "com/omniforge/apparat/engine/image/TargetKbSearchEngine.kt",
     "com/omniforge/apparat/core/jobs/ExclusiveRunner.kt",
     "com/omniforge/apparat/core/util/CrashLog.kt",

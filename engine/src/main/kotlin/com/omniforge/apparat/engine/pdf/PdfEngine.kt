@@ -386,7 +386,7 @@ object PdfEngine {
                             }
                             if (pageNumbers != null && !(pageNumbers.skipFirst && index == 0)) {
                                 val label = pageNumberLabel(pageNumbers.format, pageNumbers.startAt + index, lastNumber)
-                                val fontSize = pageNumberFontSize(visW, visH)
+                                val fontSize = pageNumberFontSize(visW, visH, pageNumbers.size)
                                 val textWidth = numberFont.getStringWidth(label) / 1000f * fontSize
                                 val (x, y) = pageNumberOrigin(
                                     pageNumbers.position, visW, visH, textWidth, fontSize, pageNumberMargin(visW, visH)

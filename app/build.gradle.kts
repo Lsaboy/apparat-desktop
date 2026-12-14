@@ -12,7 +12,7 @@ kotlin {
     jvmToolchain(21)
 }
 
-val appVersion = "1.6.0"
+val appVersion = "1.7.0"
 
 // ---------------------------------------------------------------------------------------------
 // Shared UI: the Android app's screens, theme and components compile here unchanged. They are
